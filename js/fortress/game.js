@@ -1,4 +1,5 @@
-import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,makePool,acquire,release} from "./core.mjs";\n// Fortress Frontier — local single-device gameplay prototype.
+import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,makePool,acquire,release} from "./core.mjs";
+// Fortress Frontier — local single-device gameplay prototype.
 // Rendering and simulation are deliberately independent of Firebase.
 const canvas=document.querySelector("#battlefield");
 const ctx=canvas.getContext("2d",{alpha:false});
