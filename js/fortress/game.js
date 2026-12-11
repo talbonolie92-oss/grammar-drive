@@ -1,4 +1,4 @@
-import {waveEnemyCount,upgradeCost,applyTowerUpgrade,buildWaveQueue,selectTowerTarget} from "./core.mjs";
+import {waveEnemyCount,upgradeCost,applyTowerUpgrade,buildWaveQueue,selectTowerTarget,routeProgress} from "./core.mjs";
 import {conditionalQuestions} from "./conditional-assessment.mjs";
 // Fortress Frontier — local single-device gameplay prototype.
 // Rendering and simulation are deliberately independent of Firebase.
@@ -69,9 +69,15 @@ function newEnemy(kind="raider"){
  Object.assign(e,{active:true,x:route[0][0],y:route[0][1],segment:0,hp,maxHp:hp,speed:44*spec.speed+Math.min(wave*1.3,20),progress:0,kind,radius:spec.radius,color:spec.color,reward:spec.reward,leakDamage:spec.leak});
  enemies.push(e);
 }
+function retireEnemy(e){
+ e.active=false;
+ const i=enemies.indexOf(e);if(i>=0)enemies.splice(i,1);
+ for(let j=projectiles.length-1;j>=0;j--){const p=projectiles[j];if(p.target===e){projectiles.splice(j,1);p.active=false;p.target=null;release(shotPool,p)}}
+ release(enemyPool,e);
+}
 function damageEnemy(e,damage){
  if(!e.active)return;e.hp-=damage;
- if(e.hp<=0){e.active=false;kills++;coins+=e.reward;const i=enemies.indexOf(e);if(i>=0)enemies.splice(i,1);release(enemyPool,e)}
+ if(e.hp<=0){kills++;coins+=e.reward;retireEnemy(e)}
 }
 function fire(t,target){
  const p=take(shotPool,shotFactory);
@@ -85,8 +91,8 @@ function updateEnemy(e,dt){
   if(d<=distance){e.x=next[0];e.y=next[1];distance-=d;e.segment++}
   else{e.x+=dx/d*distance;e.y+=dy/d*distance;distance=0}
  }
- e.progress=e.segment;
- if(e.segment>=route.length-1){health=Math.max(0,health-e.leakDamage);e.active=false;const i=enemies.indexOf(e);if(i>=0)enemies.splice(i,1);release(enemyPool,e);if(health<=0)endGame()}
+ e.progress=routeProgress(e,route);
+ if(e.segment>=route.length-1){health=Math.max(0,health-e.leakDamage);retireEnemy(e);if(health<=0)endGame()}
 }
 function update(dt){
  if(!running||paused||gameOver)return;
