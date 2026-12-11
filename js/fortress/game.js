@@ -1,4 +1,4 @@
-import {waveEnemyCount,upgradeCost,applyTowerUpgrade,buildWaveQueue} from "./core.mjs";
+import {waveEnemyCount,upgradeCost,applyTowerUpgrade,buildWaveQueue,selectTowerTarget} from "./core.mjs";
 import {conditionalQuestions} from "./conditional-assessment.mjs";
 // Fortress Frontier — local single-device gameplay prototype.
 // Rendering and simulation are deliberately independent of Firebase.
@@ -6,7 +6,7 @@ const canvas=document.querySelector("#battlefield");
 const ctx=canvas.getContext("2d",{alpha:false});
 if(!ctx) throw new Error("Canvas rendering is not supported by this browser.");
 const $=id=>document.getElementById(id);
-const ui={coins:$("coins"),health:$("coreHealth"),wave:$("wave"),kills:$("kills"),built:$("built"),status:$("status"),next:$("nextWave"),charges:$("charges"),towerInfo:$("towerInfo"),upgrade:$("upgradeTower"),sell:$("sellTower"),buff:$("activateBuff")};
+const ui={coins:$("coins"),health:$("coreHealth"),wave:$("wave"),kills:$("kills"),built:$("built"),status:$("status"),next:$("nextWave"),charges:$("charges"),towerInfo:$("towerInfo"),upgrade:$("upgradeTower"),sell:$("sellTower"),target:$("targetMode"),buff:$("activateBuff")};
 const SIZE={w:960,h:600},STEP=1/60,MAX_FRAME=0.1,MAX_DPR=1.5;
 const route=[[-40,150],[180,150],[180,410],[420,410],[420,210],[690,210],[690,440],[820,440]];
 const sites=[{x:110,y:235},{x:265,y:95},{x:275,y:490},{x:350,y:315},{x:520,y:115},{x:555,y:315},{x:620,y:510},{x:790,y:320}];
@@ -57,11 +57,11 @@ function upcomingWaveSummary(){
  return queue.length+" enemies · "+parts.join(" · ");
 }
 function updateTowerPanel(){
- if(!selectedTower||!towers.includes(selectedTower)){selectedTower=null;ui.towerInfo.textContent="Tap a built tower to inspect it.";ui.upgrade.disabled=true;ui.sell.disabled=true;return}
+ if(!selectedTower||!towers.includes(selectedTower)){selectedTower=null;ui.towerInfo.textContent="Tap a built tower to inspect it.";ui.upgrade.disabled=true;ui.sell.disabled=true;ui.target.disabled=true;return}
  const t=selectedTower,cost=45*t.level;
  ui.towerInfo.textContent=types[t.kind].name+" · Level "+t.level+" · Damage "+Math.round(t.damage)+" · Range "+Math.round(t.range);
  ui.upgrade.textContent="Upgrade · "+cost+" coins";ui.upgrade.disabled=coins<cost||t.level>=4;
- ui.sell.textContent="Sell · "+Math.floor(t.spent*.5)+" coins";ui.sell.disabled=false;
+ ui.sell.textContent="Sell · "+Math.floor(t.spent*.5)+" coins";ui.sell.disabled=false;ui.target.textContent="Target · "+({first:"First",strongest:"Strongest",closest:"Closest"}[t.targetMode||"first"]);ui.target.disabled=false;
 }
 function newEnemy(kind="raider"){
  const spec=enemyKinds[kind]||enemyKinds.raider,scale=1+wave*.16,hp=44*spec.hp*scale,e=take(enemyPool,enemyFactory);
@@ -94,8 +94,7 @@ function update(dt){
  for(let i=enemies.length-1;i>=0;i--)updateEnemy(enemies[i],dt);
  for(const t of towers){
   t.cooldown-=dt;if(t.cooldown>0)continue;
-  let target=null,best=-1;
-  for(const e of enemies){const d=Math.hypot(e.x-t.x,e.y-t.y);if(e.active&&d<t.range&&e.progress>=best){best=e.progress;target=e}}
+  const target=selectTowerTarget(t,enemies,t.targetMode||"first");
   if(target)fire(t,target);
  }
  for(let i=projectiles.length-1;i>=0;i--){
@@ -154,11 +153,12 @@ canvas.addEventListener("pointerdown",event=>{
  if(site<0||best>30){updateHud(true);return}
  if(towers.some(t=>t.site===site)){setStatus("That build site is occupied");updateHud(true);return}
  const type=types[selectedType];if(coins<type.cost){setStatus("Not enough coins for "+type.name);return}
- const s=sites[site];coins-=type.cost;const tower={...type,kind:selectedType,x:s.x,y:s.y,site,level:1,cooldown:.2,spent:type.cost};towers.push(tower);selectedTower=tower;setStatus(type.name+" constructed");updateHud(true)
+ const s=sites[site];coins-=type.cost;const tower={...type,kind:selectedType,x:s.x,y:s.y,site,level:1,cooldown:.2,spent:type.cost,targetMode:"first"};towers.push(tower);selectedTower=tower;setStatus(type.name+" constructed");updateHud(true)
 });
 document.querySelectorAll(".ff-tower").forEach(button=>button.addEventListener("click",()=>{selectedType=button.dataset.tower;document.querySelectorAll(".ff-tower").forEach(b=>b.classList.toggle("selected",b===button));setStatus(types[selectedType].name+" selected for construction")}));
 ui.upgrade.addEventListener("click",()=>{const t=selectedTower;if(!t||t.level>=4)return;const cost=upgradeCost(t.level);if(coins<cost)return;coins-=cost;t.spent+=cost;Object.assign(t,applyTowerUpgrade(t));setStatus(types[t.kind].name+" upgraded to level "+t.level);updateHud(true)});
 ui.sell.addEventListener("click",()=>{const t=selectedTower;if(!t)return;coins+=Math.floor(t.spent*.5);towers=towers.filter(x=>x!==t);selectedTower=null;setStatus("Defense sold · partial refund returned");updateHud(true)});
+ui.target.addEventListener("click",()=>{const t=selectedTower;if(!t)return;const modes=["first","strongest","closest"];t.targetMode=modes[(modes.indexOf(t.targetMode||"first")+1)%modes.length];setStatus("Target priority · "+t.targetMode);updateHud(true)});
 ui.buff.addEventListener("click",()=>{if(charges<1||buffTime>0)return;charges--;buffTime=8;setStatus("Arcane Surge activated · towers deal 50% more damage");updateHud(true)});
 $("startWave").addEventListener("click",startWave);
 $("pause").addEventListener("click",()=>{if(gameOver||quizOpen)return;paused=!paused;$("pause").textContent=paused?"Resume":"Pause";setStatus(paused?"Battle paused":running?"Battle in progress":"Preparation phase")});
