@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,makePool,acquire,release} from "../js/fortress/core.mjs";
+
+test("wave size increases predictably",()=>{assert.equal(waveEnemyCount(1),10);assert.equal(waveEnemyCount(5),18)});
+test("upgrade cost scales with current level",()=>{assert.equal(upgradeCost(1),45);assert.equal(upgradeCost(3),135)});
+test("correct answer grants the defined reward",()=>{assert.deepEqual(correctAnswerReward(),{coins:25,charges:1})});
+test("tower upgrade improves stats and respects max level",()=>{const t={level:1,damage:20,range:100,rate:1};const next=applyTowerUpgrade(t);assert.equal(next.level,2);assert.equal(next.damage,27);assert.equal(next.range,112);assert.equal(applyTowerUpgrade({...t,level:4}),null)});
+test("enemy advances over multiple path segments without skipping distance",()=>{const route=[[0,0],[10,0],[10,10]];const e={x:0,y:0,segment:0};assert.equal(advanceAlongRoute(e,route,15),false);assert.deepEqual([e.x,e.y,e.segment],[10,5,1]);assert.equal(advanceAlongRoute(e,route,5),true);assert.deepEqual([e.x,e.y,e.segment],[10,10,2])});
+test("object pool reuses released objects",()=>{const pool=makePool(()=>({id:1}),1);const obj=acquire(pool,()=>({id:2}));assert.equal(obj.id,1);release(pool,obj);assert.equal(acquire(pool,()=>({id:3})),obj)});
