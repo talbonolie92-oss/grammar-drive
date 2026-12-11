@@ -19,6 +19,15 @@ export function enemyCombatStats({baseHp,baseSpeed,wave,difficulty="standard"}){
 }
 export function waveClearReward(wave){return 20+Math.max(1,Math.floor(Number(wave)||1))*2}
 export function applyCoreDamage(currentHealth,damage){return Math.max(0,Number(currentHealth||0)-Math.max(0,Number(damage)||0))}
+export function advanceBossCharge(enemy,dt){
+ if(!enemy||enemy.kind!=="boss")return 1;
+ const elapsed=Math.max(0,Number(dt)||0);
+ if(enemy.chargeBurst>0){enemy.chargeBurst=Math.max(0,enemy.chargeBurst-elapsed);if(enemy.chargeBurst===0)enemy.chargeCooldown=4.2;return 1.85}
+ if(enemy.charging){enemy.chargeTime=Math.max(0,enemy.chargeTime-elapsed);if(enemy.chargeTime===0){enemy.charging=false;enemy.chargeBurst=1.15;return 1.85}return 0.18}
+ enemy.chargeCooldown=Math.max(0,(enemy.chargeCooldown||0)-elapsed);
+ if(enemy.chargeCooldown===0){enemy.charging=true;enemy.chargeTime=.85}
+ return 1;
+}
 export function upgradeCost(level){return 45*Math.max(1,Math.floor(level))}
 export function correctAnswerReward(){return {coins:25,charges:1}}
 export function applyTowerUpgrade(tower){
