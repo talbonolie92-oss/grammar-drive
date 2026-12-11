@@ -33,6 +33,7 @@ test("conditional assessment choices are balanced and every key is valid",()=>{
   assert.ok(item.prompt.length>0);
   assert.ok(item.explanation.length>0);
   assert.equal(item.choices.length,4);
+  assert.equal(new Set(item.choices).size,4,item.id+" repeats a distractor");
   assert.ok(Number.isInteger(item.answer)&&item.answer>=0&&item.answer<4);
   const lengths=item.choices.map(choice=>choice.length);
   assert.ok(Math.max(...lengths)-Math.min(...lengths)<=18,item.id+" has unbalanced choices");
