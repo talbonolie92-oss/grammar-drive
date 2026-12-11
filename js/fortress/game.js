@@ -44,6 +44,7 @@ function setStatus(s){ui.status.textContent=s}
 function updateHud(force=false){
  const now=performance.now();if(!force&&now-lastHud<120)return;lastHud=now;
  ui.coins.textContent=coins;ui.health.textContent=health;ui.wave.textContent=wave;ui.kills.textContent=kills;ui.built.textContent=towers.length;ui.charges.textContent=charges;
+ $("pause").disabled=!running&&!paused;
  ui.next.textContent=running?(spawnRemaining+enemies.length)+" remaining":gameOver?"Defeat":upcomingWaveSummary();
  updateTowerPanel();
 }
@@ -107,7 +108,7 @@ function update(dt){
    projectiles.splice(i,1);p.active=false;release(shotPool,p);
   }else{p.x+=dx/d*step;p.y+=dy/d*step}
  }
- if(spawnRemaining===0&&enemies.length===0){running=false;coins+=20+wave*2;setStatus("Wave cleared · bonus coins awarded");}
+ if(spawnRemaining===0&&enemies.length===0){running=false;coins+=20+wave*2;$("startWave").textContent="Start next wave";$("pause").textContent="Pause";setStatus("Wave cleared · bonus coins awarded");}
  updateHud();
 }
 function drawTerrain(){
