@@ -44,7 +44,7 @@ function setStatus(s){ui.status.textContent=s}
 function updateHud(force=false){
  const now=performance.now();if(!force&&now-lastHud<120)return;lastHud=now;
  ui.coins.textContent=coins;ui.health.textContent=health;ui.wave.textContent=wave;ui.kills.textContent=kills;ui.built.textContent=towers.length;ui.charges.textContent=charges;
- $("pause").disabled=!running&&!paused;
+ $("pause").disabled=quizOpen||(!running&&!paused);
  ui.next.textContent=running?(spawnRemaining+enemies.length)+" remaining":gameOver?"Defeat":upcomingWaveSummary();
  updateTowerPanel();
 }
@@ -177,7 +177,7 @@ function startQuizAttempt(){
 function openQuiz(){
  if(quizOpen||gameOver)return;
  quizWasRunning=running;quizWasPaused=paused;if(running)paused=true;
- quizOpen=true;startQuizAttempt();
+ quizOpen=true;startQuizAttempt();updateHud(true);
 }
 function renderQuizQuestion(){
  const item=quizSession[quizIndex];if(!item){finishQuiz();return}
