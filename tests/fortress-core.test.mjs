@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,routeProgress,makePool,acquire,release,buildWaveQueue,selectTowerTarget,difficultySettings,enemyCombatStats,waveClearReward,applyCoreDamage} from "../js/fortress/core.mjs";
+import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,routeProgress,makePool,acquire,release,buildWaveQueue,selectTowerTarget,difficultySettings,enemyCombatStats,waveClearReward,applyCoreDamage,advanceBossCharge} from "../js/fortress/core.mjs";
 import {conditionalQuestions} from "../js/fortress/conditional-assessment.mjs";
 
 test("wave size increases predictably",()=>{assert.equal(waveEnemyCount(1),10);assert.equal(waveEnemyCount(5),18)});
@@ -100,3 +100,5 @@ test("wave clear rewards increase in a predictable linear progression",()=>{
 });
 
 test("core damage is non-negative and cannot exceed remaining health",()=>{assert.equal(applyCoreDamage(100,35),65);assert.equal(applyCoreDamage(10,35),0);assert.equal(applyCoreDamage(0,35),0);assert.equal(applyCoreDamage(100,-5),100)});
+
+test("boss charge has a readable telegraph, speed burst, and cooldown",()=>{const boss={kind:"boss",charging:false,chargeTime:0,chargeBurst:0,chargeCooldown:0};assert.equal(advanceBossCharge(boss,.01),1);assert.equal(boss.charging,true);assert.ok(boss.chargeTime>0);assert.equal(advanceBossCharge(boss,.9),1.85);assert.equal(boss.charging,false);assert.ok(boss.chargeBurst>0);assert.equal(advanceBossCharge(boss,.2),1.85);assert.ok(boss.chargeBurst>0);assert.equal(advanceBossCharge(boss,2),1);assert.ok(boss.chargeCooldown>0);assert.equal(advanceBossCharge({kind:"raider"},1),1)});
