@@ -17,7 +17,7 @@ const types={
 };
 let coins=120,health=100,wave=0,kills=0,charges=0,selectedType="arrow",selectedTower=null;
 let towers=[],enemies=[],projectiles=[],enemyPool=[],shotPool=[];
-let running=false,paused=false,gameOver=false,spawnRemaining=0,spawnTimer=0,spawnQueue=[],quizOpen=false,quizIndex=0,quizScore=0,quizSession=[],quizAnswered=false,quizFinished=false,assessmentBonusClaimed=false,buffTime=0,quizWasRunning=false,quizWasPaused=false;
+let running=false,paused=false,gameOver=false,spawnRemaining=0,spawnTimer=0,spawnQueue=[],quizOpen=false,quizIndex=0,quizScore=0,quizSession=[],quizSkillStats={},quizAnswered=false,quizFinished=false,assessmentBonusClaimed=false,buffTime=0,quizWasRunning=false,quizWasPaused=false;
 let previous=0,accumulator=0,lastHud=0,raf=0,dpr=1;
 function makePool(pool,create,count){for(let i=0;i<count;i++)pool.push(create())}
 function take(pool,create){return pool.pop()||create()}
@@ -160,7 +160,7 @@ function shuffleItems(items){
  return result;
 }
 function startQuizAttempt(){
- quizFinished=false;quizIndex=0;quizScore=0;
+ quizFinished=false;quizIndex=0;quizScore=0;quizSkillStats={};
  quizSession=shuffleItems(conditionalQuestions).map(item=>({...item,options:shuffleItems(item.choices.map((label,index)=>({label,correct:index===item.answer})))}));
  quizPanel.hidden=false;renderQuizQuestion();
 }
@@ -181,7 +181,8 @@ function renderQuizQuestion(){
   button.addEventListener("click",()=>{
    if(quizAnswered)return;quizAnswered=true;
    answers.querySelectorAll("button").forEach(choice=>choice.disabled=true);
-   if(option.correct){quizScore++;$("feedback").textContent="Correct. "+item.explanation}
+   const skill=quizSkillStats[item.skill]||(quizSkillStats[item.skill]={correct:0,total:0});skill.total++;
+   if(option.correct){quizScore++;skill.correct++;$("feedback").textContent="Correct. "+item.explanation}
    else{$("feedback").textContent="Best answer: "+item.options.find(choice=>choice.correct).label+". "+item.explanation}
    $("quizProgress").textContent="Question "+(quizIndex+1)+" of "+quizSession.length+" · Score "+quizScore;
    next.hidden=false;
@@ -203,6 +204,7 @@ function finishQuiz(){
   message+=" Battle reward: +"+earned+" coins"+(quizScore>=15?" and 1 Arcane Surge charge.":".");
  }
  $("feedback").textContent="Final score: "+quizScore+"/"+quizSession.length+" ("+percent+"%). "+message;
+ $("quizBreakdown").textContent="By skill: "+Object.entries(quizSkillStats).map(([skill,result])=>skill[0].toUpperCase()+skill.slice(1)+" "+result.correct+"/"+result.total).join(" · ");
  $("quizNext").hidden=false;$("quizNext").textContent="Retake assessment";
  setStatus("Conditional assessment completed · "+percent+"%");
  updateHud(true);
