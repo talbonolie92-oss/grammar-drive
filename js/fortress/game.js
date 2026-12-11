@@ -15,7 +15,7 @@ const types={
  arcane:{name:"Arcane Tower",cost:90,range:180,damage:30,rate:1.15,speed:300,color:"#9b8cff",icon:"🔮"},
  cannon:{name:"Cannon Tower",cost:110,range:135,damage:42,rate:1.6,speed:250,color:"#e88b61",icon:"💣"}
 };
-let difficulty="standard",settings=difficultySettings(difficulty),coins=settings.startingCoins,health=settings.coreHealth,maxHealth=settings.coreHealth,wave=0,kills=0,charges=0,selectedType="arrow",selectedTower=null;
+let difficulty="standard",settings=difficultySettings(difficulty),coins=settings.startingCoins,health=settings.coreHealth,maxHealth=settings.coreHealth,wave=0,kills=0,breaches=0,charges=0,selectedType="arrow",selectedTower=null;
 let towers=[],enemies=[],projectiles=[],enemyPool=[],shotPool=[];
 let running=false,paused=false,gameOver=false,spawnRemaining=0,spawnTimer=0,spawnQueue=[],quizOpen=false,quizIndex=0,quizScore=0,quizSession=[],quizSkillStats={},quizAnswered=false,quizFinished=false,assessmentBonusClaimed=false,buffTime=0,quizWasRunning=false,quizWasPaused=false;
 let previous=0,accumulator=0,lastHud=0,raf=0,dpr=1;
@@ -92,7 +92,7 @@ function updateEnemy(e,dt){
   else{e.x+=dx/d*distance;e.y+=dy/d*distance;distance=0}
  }
  e.progress=routeProgress(e,route);
- if(e.segment>=route.length-1){health=applyCoreDamage(health,e.leakDamage);retireEnemy(e);if(health<=0)endGame()}
+ if(e.segment>=route.length-1){breaches++;health=applyCoreDamage(health,e.leakDamage);retireEnemy(e);if(health<=0)endGame()}
 }
 function update(dt){
  if(!running||paused||gameOver)return;
@@ -144,13 +144,13 @@ function frame(now){
  if(!document.hidden&&!paused){accumulator+=elapsed;let steps=0;while(accumulator>=STEP&&steps<8){update(STEP);accumulator-=STEP;steps++}if(steps===8)accumulator=0}
  draw();raf=requestAnimationFrame(frame);
 }
-function endGame(){gameOver=true;running=false;paused=false;setStatus("Heartstone fallen · restart to try again");$("startWave").textContent="Restart battle"}
+function endGame(){gameOver=true;running=false;paused=false;const summary=$("battleSummary");summary.hidden=false;$("summaryHeadline").textContent="The Heartstone has fallen. Your defenses held through "+Math.max(0,wave-1)+" complete wave"+(wave===2?"":"s")+", reaching wave "+wave+".";$("summaryDifficulty").textContent=settings.label;$("summaryWaves").textContent=wave;$("summaryKills").textContent=kills;$("summaryBreaches").textContent=breaches;$("summaryHealth").textContent=health+"/"+maxHealth;setStatus("Heartstone fallen · battle report ready");$("startWave").textContent="Restart battle";summary.scrollIntoView({behavior:"smooth",block:"nearest"})}
 function startWave(){
  if(quizOpen)return;if(gameOver)resetGame();if(running)return;
  wave++;spawnQueue=buildWaveQueue(wave);spawnRemaining=spawnQueue.length;spawnTimer=0;running=true;paused=false;setStatus(wave%5===0?"BOSS WAVE · Elite raider incoming":"Enemies incoming");$("startWave").textContent="Wave in progress";updateHud(true)
 }
 function resetGame(){
- settings=difficultySettings(difficulty);coins=settings.startingCoins;health=settings.coreHealth;maxHealth=settings.coreHealth;wave=0;kills=0;charges=0;towers=[];for(const e of enemies){e.active=false;release(enemyPool,e)}for(const p of projectiles){p.active=false;p.target=null;release(shotPool,p)}enemies=[];projectiles=[];selectedTower=null;running=false;paused=false;gameOver=false;spawnRemaining=0;spawnQueue=[];assessmentBonusClaimed=false;quizOpen=false;quizPanel.hidden=true;buffTime=0;$("startWave").textContent="Start next wave";$("pause").textContent="Pause";setStatus("Preparation phase");updateHud(true)
+ settings=difficultySettings(difficulty);coins=settings.startingCoins;health=settings.coreHealth;maxHealth=settings.coreHealth;wave=0;kills=0;breaches=0;charges=0;$("battleSummary").hidden=true;towers=[];for(const e of enemies){e.active=false;release(enemyPool,e)}for(const p of projectiles){p.active=false;p.target=null;release(shotPool,p)}enemies=[];projectiles=[];selectedTower=null;running=false;paused=false;gameOver=false;spawnRemaining=0;spawnQueue=[];assessmentBonusClaimed=false;quizOpen=false;quizPanel.hidden=true;buffTime=0;$("startWave").textContent="Start next wave";$("pause").textContent="Pause";setStatus("Preparation phase");updateHud(true)
 }
 function canvasPoint(event){const r=canvas.getBoundingClientRect();return{x:(event.clientX-r.left)/r.width*SIZE.w,y:(event.clientY-r.top)/r.height*SIZE.h}}
 canvas.addEventListener("pointerdown",event=>{
