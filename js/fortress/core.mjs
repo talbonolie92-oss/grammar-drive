@@ -18,6 +18,7 @@ export function enemyCombatStats({baseHp,baseSpeed,wave,difficulty="standard"}){
  };
 }
 export function waveClearReward(wave){return 20+Math.max(1,Math.floor(Number(wave)||1))*2}
+export function applyCoreDamage(currentHealth,damage){return Math.max(0,Number(currentHealth||0)-Math.max(0,Number(damage)||0))}
 export function upgradeCost(level){return 45*Math.max(1,Math.floor(level))}
 export function correctAnswerReward(){return {coins:25,charges:1}}
 export function applyTowerUpgrade(tower){
