@@ -1,4 +1,4 @@
-// Fortress Frontier — local single-device gameplay prototype.
+import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,makePool,acquire,release} from "./core.mjs";\n// Fortress Frontier — local single-device gameplay prototype.
 // Rendering and simulation are deliberately independent of Firebase.
 const canvas=document.querySelector("#battlefield");
 const ctx=canvas.getContext("2d",{alpha:false});
@@ -132,7 +132,7 @@ function frame(now){
 function endGame(){gameOver=true;running=false;paused=false;setStatus("Heartstone fallen · restart to try again");$("startWave").textContent="Restart battle"}
 function startWave(){
  if(gameOver){resetGame();return}if(running)return;
- wave++;spawnRemaining=8+wave*2;spawnTimer=0;running=true;paused=false;setStatus("Enemies incoming");$("startWave").textContent="Wave in progress";updateHud(true)
+ wave++;spawnRemaining=waveEnemyCount(wave);spawnTimer=0;running=true;paused=false;setStatus("Enemies incoming");$("startWave").textContent="Wave in progress";updateHud(true)
 }
 function resetGame(){
  coins=120;health=100;wave=0;kills=0;charges=0;towers=[];enemies=[];projectiles=[];for(const e of enemyPool)e.active=false;for(const p of shotPool)p.active=false;selectedTower=null;running=false;paused=false;gameOver=false;spawnRemaining=0;buffTime=0;$("startWave").textContent="Start next wave";$("pause").textContent="Pause";setStatus("Preparation phase");updateHud(true)
@@ -149,7 +149,7 @@ canvas.addEventListener("pointerdown",event=>{
  const s=sites[site];coins-=type.cost;const tower={...type,kind:selectedType,x:s.x,y:s.y,site,level:1,cooldown:.2,spent:type.cost};towers.push(tower);selectedTower=tower;setStatus(type.name+" constructed");updateHud(true)
 });
 document.querySelectorAll(".ff-tower").forEach(button=>button.addEventListener("click",()=>{selectedType=button.dataset.tower;document.querySelectorAll(".ff-tower").forEach(b=>b.classList.toggle("selected",b===button));setStatus(types[selectedType].name+" selected for construction")}));
-ui.upgrade.addEventListener("click",()=>{const t=selectedTower;if(!t||t.level>=4)return;const cost=45*t.level;if(coins<cost)return;coins-=cost;t.spent+=cost;t.level++;t.damage*=1.35;t.range+=12;t.rate=Math.max(.35,t.rate*.92);setStatus(types[t.kind].name+" upgraded to level "+t.level);updateHud(true)});
+ui.upgrade.addEventListener("click",()=>{const t=selectedTower;if(!t||t.level>=4)return;const cost=upgradeCost(t.level);if(coins<cost)return;coins-=cost;t.spent+=cost;Object.assign(t,applyTowerUpgrade(t));setStatus(types[t.kind].name+" upgraded to level "+t.level);updateHud(true)});
 ui.sell.addEventListener("click",()=>{const t=selectedTower;if(!t)return;coins+=Math.floor(t.spent*.5);towers=towers.filter(x=>x!==t);selectedTower=null;setStatus("Defense sold · partial refund returned");updateHud(true)});
 ui.buff.addEventListener("click",()=>{if(charges<1||buffTime>0)return;charges--;buffTime=8;setStatus("Arcane Surge activated · towers deal 50% more damage");updateHud(true)});
 $("startWave").addEventListener("click",startWave);
@@ -160,7 +160,7 @@ function openQuiz(){
  const answers=$("answers");answers.replaceChildren();
  q.a.forEach((answer,index)=>{const b=document.createElement("button");b.type="button";b.textContent=answer;b.addEventListener("click",()=>{
   answers.querySelectorAll("button").forEach(x=>x.disabled=true);
-  if(index===q.c){coins+=25;charges=Math.min(3,charges+1);$("feedback").textContent="Correct! +25 coins and 1 Arcane Surge charge. "+q.why;setStatus("Knowledge reward earned")}
+  if(index===q.c){const reward=correctAnswerReward();coins+=reward.coins;charges=Math.min(3,charges+reward.charges);$("feedback").textContent="Correct! +25 coins and 1 Arcane Surge charge. "+q.why;setStatus("Knowledge reward earned")}
   else{$("feedback").textContent="Not quite. "+q.why}
   updateHud(true)
  });answers.append(b)});
