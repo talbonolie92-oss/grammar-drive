@@ -1,0 +1,24 @@
+// Pure, deterministic helpers for the Fortress Frontier simulation.
+// Kept DOM-free so gameplay rules can be tested independently of rendering.
+export function waveEnemyCount(wave){return 8+Math.max(1,Math.floor(wave))*2}
+export function upgradeCost(level){return 45*Math.max(1,Math.floor(level))}
+export function correctAnswerReward(){return {coins:25,charges:1}}
+export function applyTowerUpgrade(tower){
+ if(!tower||tower.level>=4)return null;
+ return {...tower,level:tower.level+1,damage:tower.damage*1.35,range:tower.range+12,rate:Math.max(.35,tower.rate*.92)};
+}
+export function advanceAlongRoute(entity,route,distance){
+ let remaining=Math.max(0,Number(distance)||0);
+ while(remaining>0&&entity.segment<route.length-1){
+  const next=route[entity.segment+1],dx=next[0]-entity.x,dy=next[1]-entity.y,length=Math.hypot(dx,dy);
+  if(length<=remaining){entity.x=next[0];entity.y=next[1];remaining-=length;entity.segment++}
+  else{entity.x+=dx/length*remaining;entity.y+=dy/length*remaining;remaining=0}
+ }
+ entity.progress=entity.segment;
+ return entity.segment>=route.length-1;
+}
+export function makePool(factory,count=0){
+ const pool=[];for(let i=0;i<count;i++)pool.push(factory());return pool;
+}
+export function acquire(pool,factory){return pool.pop()||factory()}
+export function release(pool,item,limit=160){if(pool.length<limit)pool.push(item)}
