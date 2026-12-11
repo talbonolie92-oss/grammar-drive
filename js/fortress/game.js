@@ -117,7 +117,7 @@ function draw(){
   if(t===selectedTower){ctx.beginPath();ctx.arc(t.x,t.y,t.range,0,Math.PI*2);ctx.fillStyle="#f3c66b12";ctx.fill();ctx.strokeStyle="#f3c66b55";ctx.lineWidth=1;ctx.stroke()}
   ctx.beginPath();ctx.arc(t.x,t.y,22,0,Math.PI*2);ctx.fillStyle="#182333";ctx.fill();ctx.strokeStyle=t.color;ctx.lineWidth=4;ctx.stroke();ctx.fillStyle=t.color;ctx.font="bold 21px system-ui";ctx.textAlign="center";ctx.fillText(t.icon,t.x,t.y+7);ctx.fillStyle="#fff";ctx.font="bold 10px system-ui";ctx.fillText("L"+t.level,t.x+18,t.y-17)
  }
- for(const e of enemies){ctx.beginPath();ctx.arc(e.x,e.y,e.radius,0,Math.PI*2);ctx.fillStyle=e.color;ctx.fill();ctx.strokeStyle="#f2b1a1";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#17202b";ctx.fillRect(e.x-20,e.y-e.radius-10,40,5);ctx.fillStyle="#e66c5f";ctx.fillRect(e.x-20,e.y-e.radius-10,40*Math.max(0,e.hp/e.maxHp),5)}
+ for(const e of enemies){ctx.beginPath();ctx.arc(e.x,e.y,e.radius,0,Math.PI*2);ctx.fillStyle=e.color;ctx.fill();ctx.strokeStyle="#f2b1a1";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#fff";ctx.font="bold 11px system-ui";ctx.textAlign="center";ctx.fillText(e.kind==="boss"?"★":e.kind==="brute"?"B":e.kind==="runner"?"S":"R",e.x,e.y+4);const bar=e.kind==="boss"?64:40;ctx.fillStyle="#17202b";ctx.fillRect(e.x-bar/2,e.y-e.radius-10,bar,5);ctx.fillStyle="#e66c5f";ctx.fillRect(e.x-bar/2,e.y-e.radius-10,bar*Math.max(0,e.hp/e.maxHp),5)}
  for(const p of projectiles){ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle=p.color;ctx.fill()}
  ctx.fillStyle="#e8f0d8";ctx.font="bold 15px system-ui";ctx.textAlign="left";ctx.fillText("RAIDER APPROACH",20,36);
  if(buffTime>0){ctx.fillStyle="#b6a0ff";ctx.font="bold 14px system-ui";ctx.fillText("✦ ARCANE SURGE "+buffTime.toFixed(1)+"s",20,58)}
@@ -130,11 +130,11 @@ function frame(now){
 }
 function endGame(){gameOver=true;running=false;paused=false;setStatus("Heartstone fallen · restart to try again");$("startWave").textContent="Restart battle"}
 function startWave(){
- if(quizOpen)return;if(gameOver){resetGame();return}if(running)return;
+ if(quizOpen)return;if(gameOver)resetGame();if(running)return;
  wave++;spawnQueue=buildWaveQueue(wave);spawnRemaining=spawnQueue.length;spawnTimer=0;running=true;paused=false;setStatus(wave%5===0?"BOSS WAVE · Elite raider incoming":"Enemies incoming");$("startWave").textContent="Wave in progress";updateHud(true)
 }
 function resetGame(){
- coins=120;health=100;wave=0;kills=0;charges=0;towers=[];enemies=[];projectiles=[];for(const e of enemyPool)e.active=false;for(const p of shotPool)p.active=false;selectedTower=null;running=false;paused=false;gameOver=false;spawnRemaining=0;spawnQueue=[];assessmentBonusClaimed=false;quizOpen=false;quizPanel.hidden=true;buffTime=0;$("startWave").textContent="Start next wave";$("pause").textContent="Pause";setStatus("Preparation phase");updateHud(true)
+ coins=120;health=100;wave=0;kills=0;charges=0;towers=[];for(const e of enemies){e.active=false;release(enemyPool,e)}for(const p of projectiles){p.active=false;p.target=null;release(shotPool,p)}enemies=[];projectiles=[];selectedTower=null;running=false;paused=false;gameOver=false;spawnRemaining=0;spawnQueue=[];assessmentBonusClaimed=false;quizOpen=false;quizPanel.hidden=true;buffTime=0;$("startWave").textContent="Start next wave";$("pause").textContent="Pause";setStatus("Preparation phase");updateHud(true)
 }
 function canvasPoint(event){const r=canvas.getBoundingClientRect();return{x:(event.clientX-r.left)/r.width*SIZE.w,y:(event.clientY-r.top)/r.height*SIZE.h}}
 canvas.addEventListener("pointerdown",event=>{
