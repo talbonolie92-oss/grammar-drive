@@ -98,9 +98,7 @@ jobs:
 
           walkCss(root);
           if (failures.length) {
-            console.error('Missing local references:
-' + failures.join('
-'));
+            console.error('Missing local references:\n' + failures.join('\n'));
             process.exit(1);
           }
           console.log('All local HTML assets and JavaScript imports exist.');
