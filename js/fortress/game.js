@@ -1,4 +1,5 @@
-import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,buildWaveQueue} from "./core.mjs";
+import {waveEnemyCount,upgradeCost,applyTowerUpgrade,buildWaveQueue} from "./core.mjs";
+import {conditionalQuestions} from "./conditional-assessment.mjs";
 // Fortress Frontier — local single-device gameplay prototype.
 // Rendering and simulation are deliberately independent of Firebase.
 const canvas=document.querySelector("#battlefield");
@@ -14,18 +15,9 @@ const types={
  arcane:{name:"Arcane Tower",cost:90,range:180,damage:30,rate:1.15,speed:300,color:"#9b8cff",icon:"🔮"},
  cannon:{name:"Cannon Tower",cost:110,range:135,damage:42,rate:1.6,speed:250,color:"#e88b61",icon:"💣"}
 };
-const bank=[
- {q:"Which sentence is grammatically correct?",a:["She go to school daily.","She goes to school daily.","She going to school daily."],c:1,why:"Use the -s form with he, she, and it in the present simple."},
- {q:"If water reaches 100°C, it ____.",a:["boil","boils","will boiling"],c:1,why:"Zero conditional uses the present simple in both clauses."},
- {q:"Choose the polite embedded question.",a:["Where is the library?","Could you tell me where the library is?","Tell me where is library."],c:1,why:"Embedded questions use statement word order."},
- {q:"Which word is closest in meaning to 'protect'?",a:["Defend","Destroy","Ignore"],c:0,why:"Protect means to keep safe or defend."},
- {q:"If I had more time, I ____ another tower.",a:["build","will build","would build"],c:2,why:"The second conditional uses would + base verb."},
- {q:"They have finished the mission, ____?",a:["haven't they","don't they","didn't they"],c:0,why:"A positive present-perfect statement takes a negative tag."},
- {q:"Which sentence is a first conditional?",a:["If ice melts, it becomes water.","If I were rich, I would travel.","If we study, we will improve."],c:2,why:"First conditional: if + present simple, will + base verb."}
-];
 let coins=120,health=100,wave=0,kills=0,charges=0,selectedType="arrow",selectedTower=null;
 let towers=[],enemies=[],projectiles=[],enemyPool=[],shotPool=[];
-let running=false,paused=false,gameOver=false,spawnRemaining=0,spawnTimer=0,spawnQueue=[],quizOpen=false,quizCursor=0,buffTime=0,quizWasRunning=false,quizWasPaused=false;
+let running=false,paused=false,gameOver=false,spawnRemaining=0,spawnTimer=0,spawnQueue=[],quizOpen=false,quizIndex=0,quizScore=0,quizSession=[],quizAnswered=false,quizFinished=false,assessmentBonusClaimed=false,buffTime=0,quizWasRunning=false,quizWasPaused=false;
 let previous=0,accumulator=0,lastHud=0,raf=0,dpr=1;
 function makePool(pool,create,count){for(let i=0;i<count;i++)pool.push(create())}
 function take(pool,create){return pool.pop()||create()}
@@ -142,7 +134,7 @@ function startWave(){
  wave++;spawnQueue=buildWaveQueue(wave);spawnRemaining=spawnQueue.length;spawnTimer=0;running=true;paused=false;setStatus(wave%5===0?"BOSS WAVE · Elite raider incoming":"Enemies incoming");$("startWave").textContent="Wave in progress";updateHud(true)
 }
 function resetGame(){
- coins=120;health=100;wave=0;kills=0;charges=0;towers=[];enemies=[];projectiles=[];for(const e of enemyPool)e.active=false;for(const p of shotPool)p.active=false;selectedTower=null;running=false;paused=false;gameOver=false;spawnRemaining=0;spawnQueue=[];buffTime=0;$("startWave").textContent="Start next wave";$("pause").textContent="Pause";setStatus("Preparation phase");updateHud(true)
+ coins=120;health=100;wave=0;kills=0;charges=0;towers=[];enemies=[];projectiles=[];for(const e of enemyPool)e.active=false;for(const p of shotPool)p.active=false;selectedTower=null;running=false;paused=false;gameOver=false;spawnRemaining=0;spawnQueue=[];assessmentBonusClaimed=false;quizOpen=false;quizPanel.hidden=true;buffTime=0;$("startWave").textContent="Start next wave";$("pause").textContent="Pause";setStatus("Preparation phase");updateHud(true)
 }
 function canvasPoint(event){const r=canvas.getBoundingClientRect();return{x:(event.clientX-r.left)/r.width*SIZE.w,y:(event.clientY-r.top)/r.height*SIZE.h}}
 canvas.addEventListener("pointerdown",event=>{
@@ -162,18 +154,70 @@ ui.buff.addEventListener("click",()=>{if(charges<1||buffTime>0)return;charges--;
 $("startWave").addEventListener("click",startWave);
 $("pause").addEventListener("click",()=>{if(gameOver||quizOpen)return;paused=!paused;$("pause").textContent=paused?"Resume":"Pause";setStatus(paused?"Battle paused":running?"Battle in progress":"Preparation phase")});
 const quizPanel=$("quizPanel");
-function openQuiz(){
- if(quizOpen||gameOver)return;quizWasRunning=running;quizWasPaused=paused;if(running)paused=true;quizOpen=true;const q=bank[quizCursor++%bank.length];quizPanel.hidden=false;$("question").textContent=q.q;$("feedback").textContent="";
- const answers=$("answers");answers.replaceChildren();
- q.a.forEach((answer,index)=>{const b=document.createElement("button");b.type="button";b.textContent=answer;b.addEventListener("click",()=>{
-  answers.querySelectorAll("button").forEach(x=>x.disabled=true);
-  if(index===q.c){const reward=correctAnswerReward();coins+=reward.coins;charges=Math.min(3,charges+reward.charges);$("feedback").textContent="Correct! +25 coins and 1 Arcane Surge charge. "+q.why;setStatus("Knowledge reward earned")}
-  else{$("feedback").textContent="Not quite. "+q.why}
-  updateHud(true)
- });answers.append(b)});
+function shuffleItems(items){
+ const result=[...items];
+ for(let i=result.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[result[i],result[j]]=[result[j],result[i]]}
+ return result;
 }
-function closeQuiz(){quizOpen=false;quizPanel.hidden=true;if(quizWasRunning){paused=quizWasPaused;setStatus(paused?"Battle paused":"Battle resumed")}updateHud(true)}
-$("challenge").addEventListener("click",openQuiz);$("closeQuiz").addEventListener("click",closeQuiz);
+function openQuiz(){
+ if(quizOpen||gameOver)return;
+ quizWasRunning=running;quizWasPaused=paused;if(running)paused=true;
+ quizOpen=true;quizFinished=false;quizIndex=0;quizScore=0;
+ quizSession=shuffleItems(conditionalQuestions).map(item=>({...item,options:shuffleItems(item.choices.map((label,index)=>({label,correct:index===item.answer})))}));
+ quizPanel.hidden=false;renderQuizQuestion();
+}
+function renderQuizQuestion(){
+ const item=quizSession[quizIndex];if(!item){finishQuiz();return}
+ quizAnswered=false;
+ $("quizProgress").textContent="Question "+(quizIndex+1)+" of "+quizSession.length+" · Score "+quizScore;
+ $("question").textContent=item.prompt;$("feedback").textContent="";
+ const next=$("quizNext");next.hidden=true;next.textContent=quizIndex===quizSession.length-1?"View results":"Next question";
+ const answers=$("answers");answers.replaceChildren();
+ item.options.forEach(option=>{
+  const button=document.createElement("button");button.type="button";button.textContent=option.label;
+  button.addEventListener("click",()=>{
+   if(quizAnswered)return;quizAnswered=true;
+   answers.querySelectorAll("button").forEach(choice=>choice.disabled=true);
+   if(option.correct){quizScore++;$("feedback").textContent="Correct. "+item.explanation}
+   else{$("feedback").textContent="Review this idea: "+item.explanation}
+   $("quizProgress").textContent="Question "+(quizIndex+1)+" of "+quizSession.length+" · Score "+quizScore;
+   next.hidden=false;
+  });
+  answers.append(button);
+ });
+}
+function finishQuiz(){
+ quizFinished=true;
+ const percent=Math.round(quizScore/quizSession.length*100);
+ $("quizProgress").textContent="Conditional sentences assessment · Complete";
+ $("question").textContent="Assessment complete";
+ $("answers").replaceChildren();
+ let message=percent>=90?"Excellent command of conditional meaning, structure, and context.":percent>=75?"Good understanding. Review the explanations for any missed items.":percent>=60?"Developing understanding. Revisit the three conditional patterns and their uses.":"Keep practicing. Focus on when each conditional is used and how its clauses are formed.";
+ if(!assessmentBonusClaimed){
+  const earned=quizScore*2;coins+=earned;
+  if(quizScore>=15)charges=Math.min(3,charges+1);
+  assessmentBonusClaimed=true;
+  message+=" Battle reward: +"+earned+" coins"+(quizScore>=15?" and 1 Arcane Surge charge.":".");
+ }
+ $("feedback").textContent="Final score: "+quizScore+"/"+quizSession.length+" ("+percent+"%). "+message;
+ $("quizNext").hidden=false;$("quizNext").textContent="Retake assessment";
+ setStatus("Conditional assessment completed · "+percent+"%");
+ updateHud(true);
+}
+function advanceQuiz(){
+ if(quizFinished){openQuiz();return}
+ quizIndex++;
+ if(quizIndex>=quizSession.length)finishQuiz();else renderQuizQuestion();
+}
+function closeQuiz(){
+ quizOpen=false;quizPanel.hidden=true;
+ if(quizWasRunning){paused=quizWasPaused;setStatus(paused?"Battle paused":"Battle resumed")}
+ $("pause").textContent=paused?"Resume":"Pause";
+ updateHud(true);
+}
+$("challenge").addEventListener("click",openQuiz);
+$("closeQuiz").addEventListener("click",closeQuiz);
+$("quizNext").addEventListener("click",advanceQuiz);
 document.addEventListener("visibilitychange",()=>{if(document.hidden){accumulator=0;previous=0}});
 window.addEventListener("pagehide",()=>cancelAnimationFrame(raf));
 updateHud(true);raf=requestAnimationFrame(frame);
