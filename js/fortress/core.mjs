@@ -33,3 +33,11 @@ export function buildWaveQueue(wave){
  }
  return queue;
 }
+
+export function selectTowerTarget(tower,enemies,mode="first"){
+ const candidates=enemies.filter(enemy=>enemy.active&&Math.hypot(enemy.x-tower.x,enemy.y-tower.y)<tower.range);
+ if(!candidates.length)return null;
+ if(mode==="strongest")return candidates.reduce((best,enemy)=>!best||enemy.hp>best.hp?enemy:best,null);
+ if(mode==="closest")return candidates.reduce((best,enemy)=>!best||Math.hypot(enemy.x-tower.x,enemy.y-tower.y)<Math.hypot(best.x-tower.x,best.y-tower.y)?enemy:best,null);
+ return candidates.reduce((best,enemy)=>!best||enemy.progress>best.progress?enemy:best,null);
+}
