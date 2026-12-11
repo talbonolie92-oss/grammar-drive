@@ -1,4 +1,4 @@
-import {waveEnemyCount,upgradeCost,applyTowerUpgrade,buildWaveQueue,selectTowerTarget,routeProgress,difficultySettings,enemyCombatStats,waveClearReward} from "./core.mjs";
+import {waveEnemyCount,upgradeCost,applyTowerUpgrade,buildWaveQueue,selectTowerTarget,routeProgress,difficultySettings,enemyCombatStats,waveClearReward,applyCoreDamage} from "./core.mjs";
 import {conditionalQuestions} from "./conditional-assessment.mjs";
 // Fortress Frontier — local single-device gameplay prototype.
 // Rendering and simulation are deliberately independent of Firebase.
@@ -92,13 +92,14 @@ function updateEnemy(e,dt){
   else{e.x+=dx/d*distance;e.y+=dy/d*distance;distance=0}
  }
  e.progress=routeProgress(e,route);
- if(e.segment>=route.length-1){health=Math.max(0,health-e.leakDamage);retireEnemy(e);if(health<=0)endGame()}
+ if(e.segment>=route.length-1){health=applyCoreDamage(health,e.leakDamage);retireEnemy(e);if(health<=0)endGame()}
 }
 function update(dt){
  if(!running||paused||gameOver)return;
  if(buffTime>0)buffTime=Math.max(0,buffTime-dt);
  if(spawnRemaining>0){spawnTimer-=dt;if(spawnTimer<=0){newEnemy(spawnQueue.shift()||"raider");spawnRemaining--;spawnTimer=settings.spawnInterval}}
- for(let i=enemies.length-1;i>=0;i--)updateEnemy(enemies[i],dt);
+ for(let i=enemies.length-1;i>=0;i--){updateEnemy(enemies[i],dt);if(gameOver)break}
+ if(gameOver){updateHud(true);return}
  for(const t of towers){
   t.cooldown-=dt;if(t.cooldown>0)continue;
   const target=selectTowerTarget(t,enemies,t.targetMode||"first");
