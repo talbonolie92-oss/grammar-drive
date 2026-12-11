@@ -121,7 +121,7 @@ function update(dt){
    const shotIndex=projectiles.indexOf(p);if(shotIndex>=0)projectiles.splice(shotIndex,1);p.active=false;p.target=null;release(shotPool,p);
   }else{p.x+=dx/d*step;p.y+=dy/d*step}
  }
- if(spawnRemaining===0&&enemies.length===0){running=false;coins+=waveClearReward(wave);$("startWave").textContent="Start next wave";$("pause").textContent="Pause";setStatus("Wave cleared · bonus coins awarded");}
+ if(spawnRemaining===0&&enemies.length===0){running=false;const bonus=waveClearReward(wave);coins+=bonus;addCombatEffect(480,286,"+"+bonus+" WAVE BONUS","#f2c36b");$("startWave").textContent="Start next wave";$("pause").textContent="Pause";setStatus("Wave cleared · +"+bonus+" bonus coins");}
  updateHud();
 }
 function drawTerrain(){
