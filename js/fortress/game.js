@@ -1,4 +1,4 @@
-import {waveEnemyCount,upgradeCost,applyTowerUpgrade,buildWaveQueue,selectTowerTarget,routeProgress,difficultySettings,enemyCombatStats,waveClearReward,applyCoreDamage} from "./core.mjs";
+import {waveEnemyCount,upgradeCost,applyTowerUpgrade,buildWaveQueue,selectTowerTarget,routeProgress,difficultySettings,enemyCombatStats,waveClearReward,applyCoreDamage,advanceBossCharge} from "./core.mjs";
 import {conditionalQuestions} from "./conditional-assessment.mjs";
 // Fortress Frontier — local single-device gameplay prototype.
 // Rendering and simulation are deliberately independent of Firebase.
@@ -66,7 +66,7 @@ function updateTowerPanel(){
 }
 function newEnemy(kind="raider"){
  const spec=enemyKinds[kind]||enemyKinds.raider,stats=enemyCombatStats({baseHp:44*spec.hp,baseSpeed:44*spec.speed,wave,difficulty}),hp=stats.hp,e=take(enemyPool,enemyFactory);
- Object.assign(e,{active:true,x:route[0][0],y:route[0][1],segment:0,hp,maxHp:hp,speed:stats.speed,progress:0,kind,radius:spec.radius,color:spec.color,reward:spec.reward,leakDamage:spec.leak});
+ Object.assign(e,{active:true,x:route[0][0],y:route[0][1],segment:0,hp,maxHp:hp,speed:stats.speed,progress:0,kind,radius:spec.radius,color:spec.color,reward:spec.reward,leakDamage:spec.leak,charging:false,chargeTime:0,chargeBurst:0,chargeCooldown:2.6});
  enemies.push(e);
 }
 function retireEnemy(e,resolvingProjectile=null){
@@ -85,7 +85,8 @@ function fire(t,target){
  projectiles.push(p);t.cooldown=t.rate;
 }
 function updateEnemy(e,dt){
- let distance=e.speed*dt;
+ const chargeMultiplier=advanceBossCharge(e,dt);
+ let distance=e.speed*chargeMultiplier*dt;
  while(distance>0&&e.segment<route.length-1){
   const next=route[e.segment+1],dx=next[0]-e.x,dy=next[1]-e.y,d=Math.hypot(dx,dy);
   if(d<=distance){e.x=next[0];e.y=next[1];distance-=d;e.segment++}
@@ -133,9 +134,11 @@ function draw(){
   if(t===selectedTower){ctx.beginPath();ctx.arc(t.x,t.y,t.range,0,Math.PI*2);ctx.fillStyle="#f3c66b12";ctx.fill();ctx.strokeStyle="#f3c66b55";ctx.lineWidth=1;ctx.stroke()}
   ctx.beginPath();ctx.arc(t.x,t.y,22,0,Math.PI*2);ctx.fillStyle="#182333";ctx.fill();ctx.strokeStyle=t.color;ctx.lineWidth=4;ctx.stroke();ctx.fillStyle=t.color;ctx.font="bold 21px system-ui";ctx.textAlign="center";ctx.fillText(t.icon,t.x,t.y+7);ctx.fillStyle="#fff";ctx.font="bold 10px system-ui";ctx.fillText("L"+t.level,t.x+18,t.y-17)
  }
- for(const e of enemies){ctx.beginPath();ctx.arc(e.x,e.y,e.radius,0,Math.PI*2);ctx.fillStyle=e.color;ctx.fill();ctx.strokeStyle="#f2b1a1";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#fff";ctx.font="bold 11px system-ui";ctx.textAlign="center";ctx.fillText(e.kind==="boss"?"★":e.kind==="brute"?"B":e.kind==="runner"?"S":"R",e.x,e.y+4);const bar=e.kind==="boss"?64:40;ctx.fillStyle="#17202b";ctx.fillRect(e.x-bar/2,e.y-e.radius-10,bar,5);ctx.fillStyle="#e66c5f";ctx.fillRect(e.x-bar/2,e.y-e.radius-10,bar*Math.max(0,e.hp/e.maxHp),5)}
+ for(const e of enemies){if(e.kind==="boss"&&(e.charging||e.chargeBurst>0)){ctx.beginPath();ctx.arc(e.x,e.y,e.radius+(e.charging?13:7),0,Math.PI*2);ctx.strokeStyle=e.charging?"#ffd166":"#ff755f";ctx.lineWidth=e.charging?3:4;ctx.setLineDash(e.charging?[5,4]:[]);ctx.stroke();ctx.setLineDash([])}ctx.beginPath();ctx.arc(e.x,e.y,e.radius,0,Math.PI*2);ctx.fillStyle=e.color;ctx.fill();ctx.strokeStyle="#f2b1a1";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#fff";ctx.font="bold 11px system-ui";ctx.textAlign="center";ctx.fillText(e.kind==="boss"?"★":e.kind==="brute"?"B":e.kind==="runner"?"S":"R",e.x,e.y+4);const bar=e.kind==="boss"?64:40;ctx.fillStyle="#17202b";ctx.fillRect(e.x-bar/2,e.y-e.radius-10,bar,5);ctx.fillStyle="#e66c5f";ctx.fillRect(e.x-bar/2,e.y-e.radius-10,bar*Math.max(0,e.hp/e.maxHp),5)}
  for(const p of projectiles){ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle=p.color;ctx.fill()}
- ctx.fillStyle="#e8f0d8";ctx.font="bold 15px system-ui";ctx.textAlign="left";ctx.fillText("RAIDER APPROACH",20,36);
+ const bossCharging=enemies.some(e=>e.kind==="boss"&&e.charging),bossBurst=enemies.some(e=>e.kind==="boss"&&e.chargeBurst>0);
+  if(bossCharging||bossBurst){ctx.fillStyle=bossCharging?"#ffd166":"#ff8a76";ctx.font="bold 14px system-ui";ctx.textAlign="left";ctx.fillText(bossCharging?"⚠ BOSS CHARGING — PREPARE":"⚡ BOSS CHARGE — HIGH SPEED",20,58)}
+  ctx.fillStyle="#e8f0d8";ctx.font="bold 15px system-ui";ctx.textAlign="left";ctx.fillText("RAIDER APPROACH",20,36);
  if(buffTime>0){ctx.fillStyle="#b6a0ff";ctx.font="bold 14px system-ui";ctx.fillText("✦ ARCANE SURGE "+buffTime.toFixed(1)+"s",20,58)}
  if(paused||gameOver){ctx.fillStyle="#08111dcc";ctx.fillRect(0,0,SIZE.w,SIZE.h);ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="bold 34px system-ui";ctx.fillText(gameOver?"HEARTSTONE FALLEN":"BATTLE PAUSED",SIZE.w/2,SIZE.h/2)}
 }
