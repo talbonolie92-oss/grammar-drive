@@ -184,9 +184,10 @@ ui.target.addEventListener("click",()=>{const t=selectedTower;if(!t)return;const
 ui.buff.addEventListener("click",()=>{if(charges<1||buffTime>0)return;charges--;buffTime=8;setStatus("Arcane Surge activated · towers deal 50% more damage");updateHud(true)});
 $("difficulty").addEventListener("change",event=>{
  if(wave>0||gameOver)return;
- difficulty=event.target.value;settings=difficultySettings(difficulty);
- coins=settings.startingCoins;health=settings.coreHealth;maxHealth=settings.coreHealth;
- setStatus(settings.label+" difficulty selected");updateHud(true);
+ difficulty=event.target.value;
+ // Reset the preparation phase so a fresh starting wallet cannot preserve free defenses.
+ resetGame();
+ setStatus(settings.label+" difficulty selected · preparation reset");updateHud(true);
 });
 $("startWave").addEventListener("click",startWave);
 $("pause").addEventListener("click",()=>{if(gameOver||quizOpen)return;paused=!paused;$("pause").textContent=paused?"Resume":"Pause";setStatus(paused?"Battle paused":running?"Battle in progress":"Preparation phase")});
