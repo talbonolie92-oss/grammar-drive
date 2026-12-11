@@ -62,10 +62,20 @@ function updateTowerPanel(){
  ui.upgrade.textContent="Upgrade · "+cost+" coins";ui.upgrade.disabled=coins<cost||t.level>=4;
  ui.sell.textContent="Sell · "+Math.floor(t.spent*.5)+" coins";ui.sell.disabled=false;
 }
-function newEnemy(){
- const hp=44+wave*11,e=take(enemyPool,enemyFactory);
- Object.assign(e,{active:true,x:route[0][0],y:route[0][1],segment:0,hp,maxHp:hp,speed:44+Math.min(wave*1.8,28),progress:0});
+function newEnemy(kind="raider"){
+ const spec=enemyKinds[kind]||enemyKinds.raider,scale=1+wave*.16,hp=44*spec.hp*scale,e=take(enemyPool,enemyFactory);
+ Object.assign(e,{active:true,x:route[0][0],y:route[0][1],segment:0,hp,maxHp:hp,speed:44*spec.speed+Math.min(wave*1.3,20),progress:0,kind,radius:spec.radius,color:spec.color,reward:spec.reward,leakDamage:spec.leak});
  enemies.push(e);
+}
+function buildWaveQueue(number){
+ const count=waveEnemyCount(number),queue=[];
+ for(let i=0;i<count;i++){
+  if(number%5===0&&i===count-1)queue.push("boss");
+  else if(i>0&&i%6===0)queue.push("brute");
+  else if(i>0&&i%4===0)queue.push("runner");
+  else queue.push("raider");
+ }
+ return queue;
 }
 function damageEnemy(e,damage){
  if(!e.active)return;e.hp-=damage;
@@ -163,7 +173,7 @@ $("startWave").addEventListener("click",startWave);
 $("pause").addEventListener("click",()=>{if(gameOver)return;paused=!paused;$("pause").textContent=paused?"Resume":"Pause";setStatus(paused?"Battle paused":running?"Battle in progress":"Preparation phase")});
 const quizPanel=$("quizPanel");
 function openQuiz(){
- if(quizOpen||gameOver)return;quizOpen=true;const q=bank[quizCursor++%bank.length];quizPanel.hidden=false;$("question").textContent=q.q;$("feedback").textContent="";
+ if(quizOpen||gameOver)return;quizWasRunning=running;quizWasPaused=paused;if(running)paused=true;quizOpen=true;const q=bank[quizCursor++%bank.length];quizPanel.hidden=false;$("question").textContent=q.q;$("feedback").textContent="";
  const answers=$("answers");answers.replaceChildren();
  q.a.forEach((answer,index)=>{const b=document.createElement("button");b.type="button";b.textContent=answer;b.addEventListener("click",()=>{
   answers.querySelectorAll("button").forEach(x=>x.disabled=true);
