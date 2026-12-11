@@ -102,7 +102,7 @@ function updateEnemy(e,dt){
 }
 function update(dt){
  if(!running||paused||gameOver)return;
- if(buffTime>0)buffTime=Math.max(0,buffTime-dt);if(coreFlashTime>0)coreFlashTime=Math.max(0,coreFlashTime-dt);for(let i=combatEffects.length-1;i>=0;i--){const effect=combatEffects[i];effect.life-=dt;effect.y-=22*dt;if(effect.life<=0)combatEffects.splice(i,1)}
+ if(buffTime>0)buffTime=Math.max(0,buffTime-dt);
  if(spawnRemaining>0){spawnTimer-=dt;if(spawnTimer<=0){newEnemy(spawnQueue.shift()||"raider");spawnRemaining--;spawnTimer=settings.spawnInterval}}
  for(let i=enemies.length-1;i>=0;i--){updateEnemy(enemies[i],dt);if(gameOver)break}
  if(gameOver){updateHud(true);return}
@@ -148,8 +148,13 @@ function draw(){
  if(buffTime>0){ctx.fillStyle="#b6a0ff";ctx.font="bold 14px system-ui";ctx.fillText("✦ ARCANE SURGE "+buffTime.toFixed(1)+"s",20,58)}
  if(paused||gameOver){ctx.fillStyle="#08111dcc";ctx.fillRect(0,0,SIZE.w,SIZE.h);ctx.fillStyle="#fff";ctx.textAlign="center";ctx.font="bold 34px system-ui";ctx.fillText(gameOver?"HEARTSTONE FALLEN":"BATTLE PAUSED",SIZE.w/2,SIZE.h/2)}
 }
+function updateCombatEffects(dt){
+ if(coreFlashTime>0)coreFlashTime=Math.max(0,coreFlashTime-dt);
+ for(let i=combatEffects.length-1;i>=0;i--){const effect=combatEffects[i];effect.life-=dt;effect.y-=22*dt;if(effect.life<=0)combatEffects.splice(i,1)}
+}
 function frame(now){
  if(!previous)previous=now;const elapsed=Math.min((now-previous)/1000,MAX_FRAME);previous=now;
+ if(!paused&&!quizOpen)updateCombatEffects(elapsed);
  if(!document.hidden&&!paused){accumulator+=elapsed;let steps=0;while(accumulator>=STEP&&steps<8){update(STEP);accumulator-=STEP;steps++}if(steps===8)accumulator=0}
  draw();raf=requestAnimationFrame(frame);
 }
