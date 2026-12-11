@@ -38,5 +38,6 @@ test("conditional assessment choices are balanced and every key is valid",()=>{
   assert.ok(Math.max(...lengths)-Math.min(...lengths)<=18,item.id+" has unbalanced choices");
   const ordered=[...lengths].sort((a,b)=>b-a);
   assert.ok(lengths[item.answer]<=ordered[1]+4,item.id+" cues the answer by length");
+  assert.doesNotMatch(item.choices.join(" "),/would have/i,item.id+" includes an out-of-scope third conditional distractor");
  }
 });
