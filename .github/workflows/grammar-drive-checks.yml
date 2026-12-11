@@ -5,7 +5,8 @@ on:
   push:
     branches:
       - main
-      - performance/optimization-3.0\n      - fortress-frontier-dev
+      - performance/optimization-3.0
+      - fortress-frontier-dev
 
 permissions:
   contents: read
@@ -28,7 +29,9 @@ jobs:
             echo "Checking $file"
             node --input-type=module --check < "$file"
           done < <(find js -type f -name '*.js' -print0)
-      - name: Test Fortress Frontier gameplay helpers\n        run: node --test tests/fortress-core.test.mjs\n      - name: Validate Firebase rules JSON
+      - name: Test Fortress Frontier gameplay helpers
+        run: node --test tests/fortress-core.test.mjs
+      - name: Validate Firebase rules JSON
         run: node -e "JSON.parse(require('node:fs').readFileSync('database.rules.json', 'utf8')); console.log('database.rules.json is valid JSON')"
       - name: Check local HTML and JavaScript references
         shell: bash
@@ -98,7 +101,9 @@ jobs:
 
           walkCss(root);
           if (failures.length) {
-            console.error('Missing local references:\n' + failures.join('\n'));
+            console.error('Missing local references:
+' + failures.join('
+'));
             process.exit(1);
           }
           console.log('All local HTML assets and JavaScript imports exist.');
