@@ -1,0 +1,32 @@
+name: Fortress Frontier checks
+
+on:
+  push:
+    branches:
+      - fortress-frontier-dev
+  pull_request:
+    branches:
+      - fortress-frontier-dev
+
+permissions:
+  contents: read
+
+jobs:
+  gameplay:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate Fortress Frontier modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module --check < js/fortress/game.js
+          node --check js/fortress/core.mjs
+          node --check js/fortress/conditional-assessment.mjs
+      - name: Run gameplay and assessment tests
+        run: node --test tests/fortress-core.test.mjs
