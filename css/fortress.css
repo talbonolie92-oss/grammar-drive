@@ -7,3 +7,5 @@
 .ff-quiz-next{width:100%;margin-top:8px}.ff-quiz-next[hidden]{display:none}
 .ff-answers button{min-height:42px;line-height:1.35}
 .ff-answers button:disabled{opacity:.72;cursor:default}
+
+.ff-quiz-breakdown{font-size:11px;color:#c7d4e6;line-height:1.55;margin:8px 0}
