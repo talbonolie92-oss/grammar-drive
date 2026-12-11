@@ -44,8 +44,17 @@ function setStatus(s){ui.status.textContent=s}
 function updateHud(force=false){
  const now=performance.now();if(!force&&now-lastHud<120)return;lastHud=now;
  ui.coins.textContent=coins;ui.health.textContent=health;ui.wave.textContent=wave;ui.kills.textContent=kills;ui.built.textContent=towers.length;ui.charges.textContent=charges;
- ui.next.textContent=running?(spawnRemaining+enemies.length)+" remaining":gameOver?"Defeat":(wave+1)%5===0?"Boss wave next":wave+1+" · "+waveEnemyCount(wave+1)+" raiders";
+ ui.next.textContent=running?(spawnRemaining+enemies.length)+" remaining":gameOver?"Defeat":upcomingWaveSummary();
  updateTowerPanel();
+}
+function upcomingWaveSummary(){
+ const queue=buildWaveQueue(wave+1),counts={raider:0,runner:0,brute:0,boss:0};
+ for(const kind of queue)counts[kind]++;
+ const parts=[counts.raider+" raiders"];
+ if(counts.runner)parts.push(counts.runner+" runners");
+ if(counts.brute)parts.push(counts.brute+" brutes");
+ if(counts.boss)parts.push("BOSS");
+ return queue.length+" enemies · "+parts.join(" · ");
 }
 function updateTowerPanel(){
  if(!selectedTower||!towers.includes(selectedTower)){selectedTower=null;ui.towerInfo.textContent="Tap a built tower to inspect it.";ui.upgrade.disabled=true;ui.sell.disabled=true;return}
