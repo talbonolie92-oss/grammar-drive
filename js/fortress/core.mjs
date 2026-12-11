@@ -22,3 +22,14 @@ export function makePool(factory,count=0){
 }
 export function acquire(pool,factory){return pool.pop()||factory()}
 export function release(pool,item,limit=160){if(pool.length<limit)pool.push(item)}
+
+export function buildWaveQueue(wave){
+ const number=Math.max(1,Math.floor(Number(wave)||1)),count=waveEnemyCount(number),queue=[];
+ for(let i=0;i<count;i++){
+  if(number%5===0&&i===count-1)queue.push("boss");
+  else if(i>0&&i%6===0)queue.push("brute");
+  else if(i>0&&i%4===0)queue.push("runner");
+  else queue.push("raider");
+ }
+ return queue;
+}
