@@ -16,7 +16,7 @@ const types={
  cannon:{name:"Cannon Tower",cost:110,range:135,damage:42,rate:1.6,speed:250,color:"#e88b61",icon:"💣"}
 };
 let difficulty="standard",settings=difficultySettings(difficulty),coins=settings.startingCoins,health=settings.coreHealth,maxHealth=settings.coreHealth,wave=0,kills=0,breaches=0,charges=0,selectedType="arrow",selectedTower=null;
-let towers=[],enemies=[],projectiles=[],enemyPool=[],shotPool=[];
+let towers=[],enemies=[],projectiles=[],enemyPool=[],shotPool=[],combatEffects=[];let coreFlashTime=0;
 let running=false,paused=false,gameOver=false,spawnRemaining=0,spawnTimer=0,spawnQueue=[],quizOpen=false,quizIndex=0,quizScore=0,quizSession=[],quizSkillStats={},quizAnswered=false,quizFinished=false,assessmentBonusClaimed=false,buffTime=0,quizWasRunning=false,quizWasPaused=false;
 let previous=0,accumulator=0,lastHud=0,raf=0,dpr=1;
 function makePool(pool,create,count){for(let i=0;i<count;i++)pool.push(create())}
@@ -75,9 +75,14 @@ function retireEnemy(e,resolvingProjectile=null){
  for(let j=projectiles.length-1;j>=0;j--){const p=projectiles[j];if(p.target===e&&p!==resolvingProjectile){projectiles.splice(j,1);p.active=false;p.target=null;release(shotPool,p)}}
  release(enemyPool,e);
 }
+function addCombatEffect(x,y,text,color="#fff"){
+ if(combatEffects.length>=36)combatEffects.shift();
+ combatEffects.push({x,y,text,color,life:.72,maxLife:.72});
+}
 function damageEnemy(e,damage,resolvingProjectile=null){
- if(!e.active)return;e.hp-=damage;
- if(e.hp<=0){kills++;coins+=e.reward;retireEnemy(e,resolvingProjectile)}
+ if(!e.active)return;
+ e.hp-=damage;addCombatEffect(e.x,e.y-e.radius-8,"-"+Math.round(damage),"#ffe0a3");
+ if(e.hp<=0){kills++;coins+=e.reward;addCombatEffect(e.x,e.y,"+"+e.reward+" coins","#9df0bd");retireEnemy(e,resolvingProjectile)}
 }
 function fire(t,target){
  const p=take(shotPool,shotFactory);
@@ -93,11 +98,11 @@ function updateEnemy(e,dt){
   else{e.x+=dx/d*distance;e.y+=dy/d*distance;distance=0}
  }
  e.progress=routeProgress(e,route);
- if(e.segment>=route.length-1){breaches++;health=applyCoreDamage(health,e.leakDamage);retireEnemy(e);if(health<=0)endGame()}
+ if(e.segment>=route.length-1){breaches++;health=applyCoreDamage(health,e.leakDamage);coreFlashTime=.42;addCombatEffect(871,382,"-"+e.leakDamage,"#ff887e");retireEnemy(e);if(health<=0)endGame()}
 }
 function update(dt){
  if(!running||paused||gameOver)return;
- if(buffTime>0)buffTime=Math.max(0,buffTime-dt);
+ if(buffTime>0)buffTime=Math.max(0,buffTime-dt);if(coreFlashTime>0)coreFlashTime=Math.max(0,coreFlashTime-dt);for(let i=combatEffects.length-1;i>=0;i--){const effect=combatEffects[i];effect.life-=dt;effect.y-=22*dt;if(effect.life<=0)combatEffects.splice(i,1)}
  if(spawnRemaining>0){spawnTimer-=dt;if(spawnTimer<=0){newEnemy(spawnQueue.shift()||"raider");spawnRemaining--;spawnTimer=settings.spawnInterval}}
  for(let i=enemies.length-1;i>=0;i--){updateEnemy(enemies[i],dt);if(gameOver)break}
  if(gameOver){updateHud(true);return}
@@ -129,13 +134,14 @@ function drawTerrain(){
 function draw(){
  drawTerrain();
  for(let i=0;i<sites.length;i++){const p=sites[i],occupied=towers.some(t=>t.site===i);ctx.beginPath();ctx.arc(p.x,p.y,occupied?23:19,0,Math.PI*2);ctx.fillStyle=occupied?"#172a28":"#18352c";ctx.fill();ctx.strokeStyle=occupied?"#52685c":"#a7c5a2";ctx.lineWidth=2;ctx.setLineDash(occupied?[]:[5,5]);ctx.stroke();ctx.setLineDash([])}
- ctx.fillStyle="#365c70";ctx.fillRect(825,370,92,116);ctx.fillStyle="#b5e9df";ctx.beginPath();ctx.arc(871,423,30,0,Math.PI*2);ctx.fill();ctx.fillStyle="#173c48";ctx.font="bold 13px system-ui";ctx.textAlign="center";ctx.fillText("CORE",871,428);
+ ctx.fillStyle="#365c70";ctx.fillRect(825,370,92,116);if(coreFlashTime>0){ctx.strokeStyle="#ff655c";ctx.lineWidth=5;ctx.globalAlpha=Math.min(1,coreFlashTime/.42);ctx.strokeRect(821,366,100,124);ctx.globalAlpha=1}ctx.fillStyle="#b5e9df";ctx.beginPath();ctx.arc(871,423,30,0,Math.PI*2);ctx.fill();ctx.fillStyle="#173c48";ctx.font="bold 13px system-ui";ctx.textAlign="center";ctx.fillText("CORE",871,428);
  for(const t of towers){
   if(t===selectedTower){ctx.beginPath();ctx.arc(t.x,t.y,t.range,0,Math.PI*2);ctx.fillStyle="#f3c66b12";ctx.fill();ctx.strokeStyle="#f3c66b55";ctx.lineWidth=1;ctx.stroke()}
   ctx.beginPath();ctx.arc(t.x,t.y,22,0,Math.PI*2);ctx.fillStyle="#182333";ctx.fill();ctx.strokeStyle=t.color;ctx.lineWidth=4;ctx.stroke();ctx.fillStyle=t.color;ctx.font="bold 21px system-ui";ctx.textAlign="center";ctx.fillText(t.icon,t.x,t.y+7);ctx.fillStyle="#fff";ctx.font="bold 10px system-ui";ctx.fillText("L"+t.level,t.x+18,t.y-17)
  }
  for(const e of enemies){if(e.kind==="boss"&&(e.charging||e.chargeBurst>0)){ctx.beginPath();ctx.arc(e.x,e.y,e.radius+(e.charging?13:7),0,Math.PI*2);ctx.strokeStyle=e.charging?"#ffd166":"#ff755f";ctx.lineWidth=e.charging?3:4;ctx.setLineDash(e.charging?[5,4]:[]);ctx.stroke();ctx.setLineDash([])}ctx.beginPath();ctx.arc(e.x,e.y,e.radius,0,Math.PI*2);ctx.fillStyle=e.color;ctx.fill();ctx.strokeStyle="#f2b1a1";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#fff";ctx.font="bold 11px system-ui";ctx.textAlign="center";ctx.fillText(e.kind==="boss"?"★":e.kind==="brute"?"B":e.kind==="runner"?"S":"R",e.x,e.y+4);const bar=e.kind==="boss"?64:40;ctx.fillStyle="#17202b";ctx.fillRect(e.x-bar/2,e.y-e.radius-10,bar,5);ctx.fillStyle="#e66c5f";ctx.fillRect(e.x-bar/2,e.y-e.radius-10,bar*Math.max(0,e.hp/e.maxHp),5)}
  for(const p of projectiles){ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle=p.color;ctx.fill()}
+  for(const effect of combatEffects){ctx.globalAlpha=Math.max(0,effect.life/effect.maxLife);ctx.fillStyle=effect.color;ctx.font="bold 14px system-ui";ctx.textAlign="center";ctx.fillText(effect.text,effect.x,effect.y);ctx.globalAlpha=1}
  const bossCharging=enemies.some(e=>e.kind==="boss"&&e.charging),bossBurst=enemies.some(e=>e.kind==="boss"&&e.chargeBurst>0);
   if(bossCharging||bossBurst){ctx.fillStyle=bossCharging?"#ffd166":"#ff8a76";ctx.font="bold 14px system-ui";ctx.textAlign="left";ctx.fillText(bossCharging?"⚠ BOSS CHARGING — PREPARE":"⚡ BOSS CHARGE — HIGH SPEED",20,78)}
   ctx.fillStyle="#e8f0d8";ctx.font="bold 15px system-ui";ctx.textAlign="left";ctx.fillText("RAIDER APPROACH",20,36);
@@ -153,7 +159,7 @@ function startWave(){
  wave++;spawnQueue=buildWaveQueue(wave);spawnRemaining=spawnQueue.length;spawnTimer=0;running=true;paused=false;setStatus(wave%5===0?"BOSS WAVE · Elite raider incoming":"Enemies incoming");$("startWave").textContent="Wave in progress";updateHud(true)
 }
 function resetGame(){
- settings=difficultySettings(difficulty);coins=settings.startingCoins;health=settings.coreHealth;maxHealth=settings.coreHealth;wave=0;kills=0;breaches=0;charges=0;$("battleSummary").hidden=true;towers=[];for(const e of enemies){e.active=false;release(enemyPool,e)}for(const p of projectiles){p.active=false;p.target=null;release(shotPool,p)}enemies=[];projectiles=[];selectedTower=null;running=false;paused=false;gameOver=false;spawnRemaining=0;spawnQueue=[];assessmentBonusClaimed=false;quizOpen=false;quizPanel.hidden=true;buffTime=0;$("startWave").textContent="Start next wave";$("pause").textContent="Pause";setStatus("Preparation phase");updateHud(true)
+ settings=difficultySettings(difficulty);coins=settings.startingCoins;health=settings.coreHealth;maxHealth=settings.coreHealth;wave=0;kills=0;breaches=0;charges=0;combatEffects=[];coreFlashTime=0;$("battleSummary").hidden=true;towers=[];for(const e of enemies){e.active=false;release(enemyPool,e)}for(const p of projectiles){p.active=false;p.target=null;release(shotPool,p)}enemies=[];projectiles=[];selectedTower=null;running=false;paused=false;gameOver=false;spawnRemaining=0;spawnQueue=[];assessmentBonusClaimed=false;quizOpen=false;quizPanel.hidden=true;buffTime=0;$("startWave").textContent="Start next wave";$("pause").textContent="Pause";setStatus("Preparation phase");updateHud(true)
 }
 function canvasPoint(event){const r=canvas.getBoundingClientRect();return{x:(event.clientX-r.left)/r.width*SIZE.w,y:(event.clientY-r.top)/r.height*SIZE.h}}
 canvas.addEventListener("pointerdown",event=>{
