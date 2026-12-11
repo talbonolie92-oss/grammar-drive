@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,routeProgress,makePool,acquire,release,buildWaveQueue,selectTowerTarget,difficultySettings,enemyCombatStats,waveClearReward} from "../js/fortress/core.mjs";
+import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,routeProgress,makePool,acquire,release,buildWaveQueue,selectTowerTarget,difficultySettings,enemyCombatStats,waveClearReward,applyCoreDamage} from "../js/fortress/core.mjs";
 import {conditionalQuestions} from "../js/fortress/conditional-assessment.mjs";
 
 test("wave size increases predictably",()=>{assert.equal(waveEnemyCount(1),10);assert.equal(waveEnemyCount(5),18)});
@@ -98,3 +98,5 @@ test("wave clear rewards increase in a predictable linear progression",()=>{
  assert.equal(waveClearReward(5),30);
  assert.ok(waveClearReward(10)>waveClearReward(5));
 });
+
+test("core damage is non-negative and cannot exceed remaining health",()=>{assert.equal(applyCoreDamage(100,35),65);assert.equal(applyCoreDamage(10,35),0);assert.equal(applyCoreDamage(0,35),0);assert.equal(applyCoreDamage(100,-5),100)});
