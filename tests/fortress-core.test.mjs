@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,makePool,acquire,release,buildWaveQueue} from "../js/fortress/core.mjs";
+import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,makePool,acquire,release,buildWaveQueue,selectTowerTarget} from "../js/fortress/core.mjs";
 import {conditionalQuestions} from "../js/fortress/conditional-assessment.mjs";
 
 test("wave size increases predictably",()=>{assert.equal(waveEnemyCount(1),10);assert.equal(waveEnemyCount(5),18)});
@@ -41,4 +41,18 @@ test("conditional assessment choices are balanced and every key is valid",()=>{
   assert.ok(lengths[item.answer]<=ordered[1]+4,item.id+" cues the answer by length");
   assert.doesNotMatch(item.choices.join(" "),/would have/i,item.id+" includes an out-of-scope third conditional distractor");
  }
+});
+
+test("tower targeting selects first strongest and closest enemies",()=>{
+ const tower={x:0,y:0,range:100};
+ const enemies=[
+  {x:30,y:0,progress:4,hp:10,active:true},
+  {x:60,y:0,progress:2,hp:90,active:true},
+  {x:5,y:0,progress:1,hp:50,active:true},
+  {x:150,y:0,progress:9,hp:200,active:true}
+ ];
+ assert.equal(selectTowerTarget(tower,enemies,"first"),enemies[0]);
+ assert.equal(selectTowerTarget(tower,enemies,"strongest"),enemies[1]);
+ assert.equal(selectTowerTarget(tower,enemies,"closest"),enemies[2]);
+ assert.equal(selectTowerTarget(tower,enemies.filter(e=>!e.active),"first"),null);
 });
