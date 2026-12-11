@@ -2,7 +2,7 @@ const canvas=document.querySelector("#battlefield");
 const ctx=canvas.getContext("2d",{alpha:false});
 const ui={coins:document.querySelector("#coins"),health:document.querySelector("#coreHealth"),wave:document.querySelector("#wave"),kills:document.querySelector("#kills"),built:document.querySelector("#built"),status:document.querySelector("#status"),next:document.querySelector("#nextWave")};
 const W=960,H=600;
-const path=[[-40,150],[180,150],[180,410],[420,410],[420,210],[690,210],[690,440],[840,440],[960,440]];
+const path=[[-40,150],[180,150],[180,410],[420,410],[420,210],[690,210],[690,440],[820,440]];
 const pads=[{x:110,y:235},{x:265,y:95},{x:275,y:490},{x:350,y:315},{x:520,y:115},{x:555,y:315},{x:620,y:510},{x:790,y:320}];
 const towerTypes={arrow:{cost:60,range:150,damage:13,rate:.55,speed:390,color:"#f4c36b",icon:"🏹"},arcane:{cost:90,range:180,damage:30,rate:1.15,speed:300,color:"#9b8cff",icon:"✦"},cannon:{cost:110,range:135,damage:42,rate:1.6,speed:250,color:"#e88b61",icon:"●"}};
 const questions=[
