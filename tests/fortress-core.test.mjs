@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,makePool,acquire,release,buildWaveQueue,selectTowerTarget} from "../js/fortress/core.mjs";
+import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,routeProgress,makePool,acquire,release,buildWaveQueue,selectTowerTarget} from "../js/fortress/core.mjs";
 import {conditionalQuestions} from "../js/fortress/conditional-assessment.mjs";
 
 test("wave size increases predictably",()=>{assert.equal(waveEnemyCount(1),10);assert.equal(waveEnemyCount(5),18)});
@@ -55,4 +55,19 @@ test("tower targeting selects first strongest and closest enemies",()=>{
  assert.equal(selectTowerTarget(tower,enemies,"strongest"),enemies[1]);
  assert.equal(selectTowerTarget(tower,enemies,"closest"),enemies[2]);
  assert.equal(selectTowerTarget(tower,enemies.filter(e=>!e.active),"first"),null);
+});
+
+test("route progress distinguishes enemies on the same segment",()=>{
+ const route=[[0,0],[100,0],[100,100]];
+ const earlier={x:20,y:0,segment:0},later={x:80,y:0,segment:0};
+ assert.equal(routeProgress(earlier,route),20);
+ assert.equal(routeProgress(later,route),80);
+ const afterTurn={x:100,y:10,segment:1};
+ assert.equal(routeProgress(afterTurn,route),110);
+});
+test("first targeting prioritizes the furthest enemy even within one segment",()=>{
+ const tower={x:0,y:0,range:200};
+ const early={x:30,y:0,progress:30,hp:50,active:true};
+ const late={x:90,y:0,progress:90,hp:20,active:true};
+ assert.equal(selectTowerTarget(tower,[early,late],"first"),late);
 });
