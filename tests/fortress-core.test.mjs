@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,routeProgress,makePool,acquire,release,buildWaveQueue,selectTowerTarget} from "../js/fortress/core.mjs";
+import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,routeProgress,makePool,acquire,release,buildWaveQueue,selectTowerTarget,difficultySettings} from "../js/fortress/core.mjs";
 import {conditionalQuestions} from "../js/fortress/conditional-assessment.mjs";
 
 test("wave size increases predictably",()=>{assert.equal(waveEnemyCount(1),10);assert.equal(waveEnemyCount(5),18)});
@@ -70,4 +70,14 @@ test("first targeting prioritizes the furthest enemy even within one segment",()
  const early={x:30,y:0,progress:30,hp:50,active:true};
  const late={x:90,y:0,progress:90,hp:20,active:true};
  assert.equal(selectTowerTarget(tower,[early,late],"first"),late);
+});
+
+test("difficulty presets are deterministic and standard preserves current balance",()=>{
+ assert.deepEqual(difficultySettings("standard"),{label:"Standard",startingCoins:120,coreHealth:100,enemyHealth:1,enemySpeed:1,spawnInterval:.82});
+ assert.ok(difficultySettings("casual").startingCoins>difficultySettings("standard").startingCoins);
+ assert.ok(difficultySettings("casual").coreHealth>difficultySettings("standard").coreHealth);
+ assert.ok(difficultySettings("casual").enemyHealth<1);
+ assert.ok(difficultySettings("veteran").enemyHealth>1);
+ assert.ok(difficultySettings("veteran").enemySpeed>1);
+ assert.deepEqual(difficultySettings("unknown"),difficultySettings("standard"));
 });
