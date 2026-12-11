@@ -11,7 +11,7 @@
   <header class="ff-topbar">
     <a class="ff-brand" href="./fortress.html"><span class="ff-mark">✦</span><span><b>FORTRESS FRONTIER</b><small>TACTICAL DEFENSE PROTOTYPE</small></span></a>
     <div class="ff-stats">
-      <span>🪙 <b id="coins">120</b></span><span>💎 <b id="coreHealth">100</b>%</span><span>⚔️ Wave <b id="wave">0</b></span><span>✨ <b id="charges">0</b></span>
+      <span>🪙 <b id="coins">120</b></span><span>💎 <b id="coreHealth">100/100</b></span><span>⚔️ Wave <b id="wave">0</b></span><span>✨ <b id="charges">0</b></span>
     </div>
   </header>
   <main class="ff-layout">
@@ -26,6 +26,7 @@
       <p class="ff-hint">Tip: Answer questions to earn coins, then select a tower and tap an empty build site.</p>
     </section>
     <aside class="ff-side">
+      <section class="ff-panel"><h2>Battle settings</h2><label class="ff-difficulty-label" for="difficulty">Difficulty</label><select id="difficulty" class="ff-difficulty"><option value="casual">Casual · More forgiving</option><option value="standard" selected>Standard · Balanced</option><option value="veteran">Veteran · Tougher enemies</option></select><p class="ff-muted">Choose before the first wave. Difficulty locks once the battle begins.</p></section>
       <section class="ff-panel"><h2>Build defenses</h2><p class="ff-muted">Choose a structure, then tap an empty glowing site.</p>
         <div class="ff-tower-list">
           <button class="ff-tower selected" data-tower="arrow"><span>🏹</span><span><b>Archer Tower</b><small>Fast single-target attacks</small></span><strong>60</strong></button>
