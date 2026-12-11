@@ -22,3 +22,5 @@
 .ff-battle-summary[hidden]{display:none}.ff-battle-summary{border-color:#a65f58;background:linear-gradient(145deg,#241f2b,#111c2c)}.ff-summary-headline{font-size:13px;font-weight:750;color:var(--gold);margin:10px 0}.ff-battle-summary .ff-intel b{color:#f0d39a}
 
 .ff-boss-tip{font-size:11px;line-height:1.45;margin:10px 0 0}
+
+.ff-hint{line-height:1.5}
