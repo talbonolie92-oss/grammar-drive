@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101a2b">
+  <title>Fortress Frontier — Prototype</title>
+  <link rel="stylesheet" href="./css/fortress.css">
+</head>
+<body class="ff-body">
+  <header class="ff-topbar">
+    <a class="ff-brand" href="./fortress.html"><span class="ff-mark">✦</span><span><b>FORTRESS FRONTIER</b><small>TACTICAL DEFENSE PROTOTYPE</small></span></a>
+    <div class="ff-stats">
+      <span>🪙 <b id="coins">120</b></span><span>💎 <b id="coreHealth">100</b>%</span><span>⚔️ Wave <b id="wave">0</b></span>
+    </div>
+  </header>
+  <main class="ff-layout">
+    <section class="ff-arena-wrap">
+      <div class="ff-arena-heading"><div><b>THE HEARTSTONE VALLEY</b><small>Place defenses on the marked build sites.</small></div><span id="status" class="ff-status">Preparation phase</span></div>
+      <div class="ff-canvas-shell"><canvas id="battlefield" aria-label="Fortress defense battlefield"></canvas></div>
+      <div class="ff-controls">
+        <button id="startWave" class="ff-primary">Start next wave</button>
+        <button id="challenge" class="ff-secondary">Answer challenge · Earn coins</button>
+        <button id="pause" class="ff-secondary">Pause</button>
+      </div>
+      <p class="ff-hint">Tip: Answer questions to earn coins, then select a tower and tap an empty build site.</p>
+    </section>
+    <aside class="ff-side">
+      <section class="ff-panel"><h2>Build defenses</h2><p class="ff-muted">Choose a structure, then tap an empty glowing site.</p>
+        <div class="ff-tower-list">
+          <button class="ff-tower selected" data-tower="arrow"><span>🏹</span><span><b>Archer Tower</b><small>Fast single-target attacks</small></span><strong>60</strong></button>
+          <button class="ff-tower" data-tower="arcane"><span>🔮</span><span><b>Arcane Tower</b><small>Powerful magic damage</small></span><strong>90</strong></button>
+          <button class="ff-tower" data-tower="cannon"><span>💣</span><span><b>Cannon Tower</b><small>Heavy, slower shots</small></span><strong>110</strong></button>
+        </div>
+      </section>
+      <section class="ff-panel"><h2>Battlefield intel</h2><div class="ff-intel"><span>Enemies defeated</span><b id="kills">0</b></div><div class="ff-intel"><span>Defenses built</span><b id="built">0</b></div><div class="ff-intel"><span>Next wave</span><b id="nextWave">10 raiders</b></div></section>
+      <section class="ff-panel ff-quiz" id="quizPanel" hidden><div class="ff-quiz-top"><b>KNOWLEDGE CHALLENGE</b><button id="closeQuiz" aria-label="Close challenge">×</button></div><p id="question"></p><div id="answers" class="ff-answers"></div><p id="feedback" class="ff-feedback" aria-live="polite"></p></section>
+      <section class="ff-panel ff-note"><b>Local prototype</b><p>This version runs without Firebase. Progress is temporary and multiplayer is not connected yet.</p></section>
+    </aside>
+  </main>
+  <script type="module" src="./js/fortress/game.js"></script>
+</body>
+</html>
