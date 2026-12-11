@@ -182,7 +182,7 @@ function renderQuizQuestion(){
    if(quizAnswered)return;quizAnswered=true;
    answers.querySelectorAll("button").forEach(choice=>choice.disabled=true);
    if(option.correct){quizScore++;$("feedback").textContent="Correct. "+item.explanation}
-   else{$("feedback").textContent="Review this idea: "+item.explanation}
+   else{$("feedback").textContent="Best answer: "+item.options.find(choice=>choice.correct).label+". "+item.explanation}
    $("quizProgress").textContent="Question "+(quizIndex+1)+" of "+quizSession.length+" · Score "+quizScore;
    next.hidden=false;
   });
