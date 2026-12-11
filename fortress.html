@@ -11,7 +11,7 @@
   <header class="ff-topbar">
     <a class="ff-brand" href="./fortress.html"><span class="ff-mark">✦</span><span><b>FORTRESS FRONTIER</b><small>TACTICAL DEFENSE PROTOTYPE</small></span></a>
     <div class="ff-stats">
-      <span>🪙 <b id="coins">120</b></span><span>💎 <b id="coreHealth">100</b>%</span><span>⚔️ Wave <b id="wave">0</b></span>
+      <span>🪙 <b id="coins">120</b></span><span>💎 <b id="coreHealth">100</b>%</span><span>⚔️ Wave <b id="wave">0</b></span><span>✨ <b id="charges">0</b></span>
     </div>
   </header>
   <main class="ff-layout">
@@ -33,7 +33,7 @@
           <button class="ff-tower" data-tower="cannon"><span>💣</span><span><b>Cannon Tower</b><small>Heavy, slower shots</small></span><strong>110</strong></button>
         </div>
       </section>
-      <section class="ff-panel"><h2>Battlefield intel</h2><div class="ff-intel"><span>Enemies defeated</span><b id="kills">0</b></div><div class="ff-intel"><span>Defenses built</span><b id="built">0</b></div><div class="ff-intel"><span>Next wave</span><b id="nextWave">10 raiders</b></div></section>
+      <section class="ff-panel"><h2>Selected defense</h2><p id="towerInfo" class="ff-muted">Tap a built tower to inspect it.</p><div class="ff-controls ff-tower-actions"><button id="upgradeTower" class="ff-secondary" disabled>Upgrade</button><button id="sellTower" class="ff-secondary" disabled>Sell</button><button id="activateBuff" class="ff-secondary" disabled>Activate buff</button></div></section>\n      <section class="ff-panel"><h2>Battlefield intel</h2><div class="ff-intel"><span>Enemies defeated</span><b id="kills">0</b></div><div class="ff-intel"><span>Defenses built</span><b id="built">0</b></div><div class="ff-intel"><span>Next wave</span><b id="nextWave">10 raiders</b></div></section>
       <section class="ff-panel ff-quiz" id="quizPanel" hidden><div class="ff-quiz-top"><b>KNOWLEDGE CHALLENGE</b><button id="closeQuiz" aria-label="Close challenge">×</button></div><p id="question"></p><div id="answers" class="ff-answers"></div><p id="feedback" class="ff-feedback" aria-live="polite"></p></section>
       <section class="ff-panel ff-note"><b>Local prototype</b><p>This version runs without Firebase. Progress is temporary and multiplayer is not connected yet.</p></section>
     </aside>
