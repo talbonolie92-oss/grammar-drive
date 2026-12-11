@@ -7,6 +7,13 @@ export function applyTowerUpgrade(tower){
  if(!tower||tower.level>=4)return null;
  return {...tower,level:tower.level+1,damage:tower.damage*1.35,range:tower.range+12,rate:Math.max(.35,tower.rate*.92)};
 }
+export function routeProgress(entity,route){
+ let travelled=0;
+ for(let i=0;i<entity.segment;i++)travelled+=Math.hypot(route[i+1][0]-route[i][0],route[i+1][1]-route[i][1]);
+ const start=route[entity.segment],end=route[Math.min(entity.segment+1,route.length-1)];
+ if(start&&end)travelled+=Math.hypot(entity.x-start[0],entity.y-start[1]);
+ return travelled;
+}
 export function advanceAlongRoute(entity,route,distance){
  let remaining=Math.max(0,Number(distance)||0);
  while(remaining>0&&entity.segment<route.length-1){
