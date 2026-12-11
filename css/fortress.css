@@ -13,3 +13,5 @@
 .ff-quiz-next:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 
 .ff-controls button{min-width:0;white-space:normal}
+
+.ff-enemy-guide{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;font-size:11px;color:#cbd7e8}.ff-enemy-guide span{display:flex;align-items:center;gap:7px}.ff-enemy-guide b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#26364c;color:var(--gold);font-size:11px}
