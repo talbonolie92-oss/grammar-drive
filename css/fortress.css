@@ -2,3 +2,8 @@
 .ff-tower-actions{margin-top:10px}.ff-tower-actions button{flex:1;font-size:11px;padding:9px 6px}.ff-tower-actions button:disabled{opacity:.35;cursor:not-allowed}
 
 .ff-steps{margin:10px 0 0;padding-left:19px;color:#cbd7e8;font-size:12px}.ff-steps li{padding:4px 0}.ff-controls button:focus-visible,.ff-tower:focus-visible,.ff-answers button:focus-visible,.ff-quiz-top button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+.ff-quiz-progress{font-size:11px!important;font-weight:700!important;color:var(--gold);letter-spacing:.4px;margin:10px 0!important}
+.ff-quiz-next{width:100%;margin-top:8px}.ff-quiz-next[hidden]{display:none}
+.ff-answers button{min-height:42px;line-height:1.35}
+.ff-answers button:disabled{opacity:.72;cursor:default}
