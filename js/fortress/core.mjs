@@ -1,5 +1,14 @@
 // Pure, deterministic helpers for the Fortress Frontier simulation.
 // Kept DOM-free so gameplay rules can be tested independently of rendering.
+export const DIFFICULTIES={
+ casual:{label:"Casual",startingCoins:150,coreHealth:130,enemyHealth:0.82,enemySpeed:0.9,spawnInterval:0.96},
+ standard:{label:"Standard",startingCoins:120,coreHealth:100,enemyHealth:1,enemySpeed:1,spawnInterval:0.82},
+ veteran:{label:"Veteran",startingCoins:100,coreHealth:85,enemyHealth:1.32,enemySpeed:1.12,spawnInterval:0.7}
+};
+export function difficultySettings(mode="standard"){
+ const selected=DIFFICULTIES[mode]||DIFFICULTIES.standard;
+ return {...selected};
+}
 export function waveEnemyCount(wave){return 8+Math.max(1,Math.floor(wave))*2}
 export function upgradeCost(level){return 45*Math.max(1,Math.floor(level))}
 export function correctAnswerReward(){return {coins:25,charges:1}}
