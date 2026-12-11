@@ -1,4 +1,4 @@
-import {waveEnemyCount,upgradeCost,applyTowerUpgrade,buildWaveQueue,selectTowerTarget,routeProgress,difficultySettings} from "./core.mjs";
+import {waveEnemyCount,upgradeCost,applyTowerUpgrade,buildWaveQueue,selectTowerTarget,routeProgress,difficultySettings,enemyCombatStats,waveClearReward} from "./core.mjs";
 import {conditionalQuestions} from "./conditional-assessment.mjs";
 // Fortress Frontier — local single-device gameplay prototype.
 // Rendering and simulation are deliberately independent of Firebase.
@@ -65,8 +65,8 @@ function updateTowerPanel(){
  ui.sell.textContent="Sell · "+Math.floor(t.spent*.5)+" coins";ui.sell.disabled=false;ui.target.textContent="Target · "+({first:"First",strongest:"Strongest",closest:"Closest"}[t.targetMode||"first"]);ui.target.disabled=false;
 }
 function newEnemy(kind="raider"){
- const spec=enemyKinds[kind]||enemyKinds.raider,scale=1+wave*.16,hp=44*spec.hp*scale*settings.enemyHealth,e=take(enemyPool,enemyFactory);
- Object.assign(e,{active:true,x:route[0][0],y:route[0][1],segment:0,hp,maxHp:hp,speed:(44*spec.speed+Math.min(wave*1.3,20))*settings.enemySpeed,progress:0,kind,radius:spec.radius,color:spec.color,reward:spec.reward,leakDamage:spec.leak});
+ const spec=enemyKinds[kind]||enemyKinds.raider,stats=enemyCombatStats({baseHp:44*spec.hp,baseSpeed:44*spec.speed,wave,difficulty}),hp=stats.hp,e=take(enemyPool,enemyFactory);
+ Object.assign(e,{active:true,x:route[0][0],y:route[0][1],segment:0,hp,maxHp:hp,speed:stats.speed,progress:0,kind,radius:spec.radius,color:spec.color,reward:spec.reward,leakDamage:spec.leak});
  enemies.push(e);
 }
 function retireEnemy(e,resolvingProjectile=null){
@@ -114,7 +114,7 @@ function update(dt){
    const shotIndex=projectiles.indexOf(p);if(shotIndex>=0)projectiles.splice(shotIndex,1);p.active=false;p.target=null;release(shotPool,p);
   }else{p.x+=dx/d*step;p.y+=dy/d*step}
  }
- if(spawnRemaining===0&&enemies.length===0){running=false;coins+=20+wave*2;$("startWave").textContent="Start next wave";$("pause").textContent="Pause";setStatus("Wave cleared · bonus coins awarded");}
+ if(spawnRemaining===0&&enemies.length===0){running=false;coins+=waveClearReward(wave);$("startWave").textContent="Start next wave";$("pause").textContent="Pause";setStatus("Wave cleared · bonus coins awarded");}
  updateHud();
 }
 function drawTerrain(){
