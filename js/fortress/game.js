@@ -1,4 +1,4 @@
-import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,makePool,acquire,release} from "./core.mjs";
+import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,makePool,acquire,release,buildWaveQueue} from "./core.mjs";
 // Fortress Frontier — local single-device gameplay prototype.
 // Rendering and simulation are deliberately independent of Firebase.
 const canvas=document.querySelector("#battlefield");
@@ -66,16 +66,6 @@ function newEnemy(kind="raider"){
  const spec=enemyKinds[kind]||enemyKinds.raider,scale=1+wave*.16,hp=44*spec.hp*scale,e=take(enemyPool,enemyFactory);
  Object.assign(e,{active:true,x:route[0][0],y:route[0][1],segment:0,hp,maxHp:hp,speed:44*spec.speed+Math.min(wave*1.3,20),progress:0,kind,radius:spec.radius,color:spec.color,reward:spec.reward,leakDamage:spec.leak});
  enemies.push(e);
-}
-function buildWaveQueue(number){
- const count=waveEnemyCount(number),queue=[];
- for(let i=0;i<count;i++){
-  if(number%5===0&&i===count-1)queue.push("boss");
-  else if(i>0&&i%6===0)queue.push("brute");
-  else if(i>0&&i%4===0)queue.push("runner");
-  else queue.push("raider");
- }
- return queue;
 }
 function damageEnemy(e,damage){
  if(!e.active)return;e.hp-=damage;
@@ -148,7 +138,7 @@ function frame(now){
 }
 function endGame(){gameOver=true;running=false;paused=false;setStatus("Heartstone fallen · restart to try again");$("startWave").textContent="Restart battle"}
 function startWave(){
- if(gameOver){resetGame();return}if(running)return;
+ if(quizOpen)return;if(gameOver){resetGame();return}if(running)return;
  wave++;spawnQueue=buildWaveQueue(wave);spawnRemaining=spawnQueue.length;spawnTimer=0;running=true;paused=false;setStatus(wave%5===0?"BOSS WAVE · Elite raider incoming":"Enemies incoming");$("startWave").textContent="Wave in progress";updateHud(true)
 }
 function resetGame(){
@@ -170,7 +160,7 @@ ui.upgrade.addEventListener("click",()=>{const t=selectedTower;if(!t||t.level>=4
 ui.sell.addEventListener("click",()=>{const t=selectedTower;if(!t)return;coins+=Math.floor(t.spent*.5);towers=towers.filter(x=>x!==t);selectedTower=null;setStatus("Defense sold · partial refund returned");updateHud(true)});
 ui.buff.addEventListener("click",()=>{if(charges<1||buffTime>0)return;charges--;buffTime=8;setStatus("Arcane Surge activated · towers deal 50% more damage");updateHud(true)});
 $("startWave").addEventListener("click",startWave);
-$("pause").addEventListener("click",()=>{if(gameOver)return;paused=!paused;$("pause").textContent=paused?"Resume":"Pause";setStatus(paused?"Battle paused":running?"Battle in progress":"Preparation phase")});
+$("pause").addEventListener("click",()=>{if(gameOver||quizOpen)return;paused=!paused;$("pause").textContent=paused?"Resume":"Pause";setStatus(paused?"Battle paused":running?"Battle in progress":"Preparation phase")});
 const quizPanel=$("quizPanel");
 function openQuiz(){
  if(quizOpen||gameOver)return;quizWasRunning=running;quizWasPaused=paused;if(running)paused=true;quizOpen=true;const q=bank[quizCursor++%bank.length];quizPanel.hidden=false;$("question").textContent=q.q;$("feedback").textContent="";
