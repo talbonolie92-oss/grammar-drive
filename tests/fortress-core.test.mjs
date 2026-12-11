@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,makePool,acquire,release,buildWaveQueue} from "../js/fortress/core.mjs";
+import {conditionalQuestions} from "../js/fortress/conditional-assessment.mjs";
 
 test("wave size increases predictably",()=>{assert.equal(waveEnemyCount(1),10);assert.equal(waveEnemyCount(5),18)});
 test("upgrade cost scales with current level",()=>{assert.equal(upgradeCost(1),45);assert.equal(upgradeCost(3),135)});
@@ -20,4 +21,22 @@ test("every fifth wave ends with a boss",()=>{
  const queue=buildWaveQueue(5);
  assert.equal(queue.length,waveEnemyCount(5));
  assert.equal(queue.at(-1),"boss");
+});
+
+test("conditional assessment contains 20 questions across the requested concepts",()=>{
+ assert.equal(conditionalQuestions.length,20);
+ const skills=new Set(conditionalQuestions.map(item=>item.skill));
+ for(const skill of ["zero","first","second","compare","importance"])assert.ok(skills.has(skill));
+});
+test("conditional assessment choices are balanced and every key is valid",()=>{
+ for(const item of conditionalQuestions){
+  assert.ok(item.prompt.length>0);
+  assert.ok(item.explanation.length>0);
+  assert.equal(item.choices.length,4);
+  assert.ok(Number.isInteger(item.answer)&&item.answer>=0&&item.answer<4);
+  const lengths=item.choices.map(choice=>choice.length);
+  assert.ok(Math.max(...lengths)-Math.min(...lengths)<=18,item.id+" has unbalanced choices");
+  const ordered=[...lengths].sort((a,b)=>b-a);
+  assert.ok(lengths[item.answer]<=ordered[1]+4,item.id+" cues the answer by length");
+ }
 });
