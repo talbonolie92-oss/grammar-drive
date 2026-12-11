@@ -5,7 +5,7 @@ on:
   push:
     branches:
       - main
-      - performance/optimization-3.0
+      - performance/optimization-3.0\n      - fortress-frontier-dev
 
 permissions:
   contents: read
