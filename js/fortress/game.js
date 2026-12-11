@@ -69,15 +69,15 @@ function newEnemy(kind="raider"){
  Object.assign(e,{active:true,x:route[0][0],y:route[0][1],segment:0,hp,maxHp:hp,speed:44*spec.speed+Math.min(wave*1.3,20),progress:0,kind,radius:spec.radius,color:spec.color,reward:spec.reward,leakDamage:spec.leak});
  enemies.push(e);
 }
-function retireEnemy(e){
+function retireEnemy(e,resolvingProjectile=null){
  e.active=false;
  const i=enemies.indexOf(e);if(i>=0)enemies.splice(i,1);
- for(let j=projectiles.length-1;j>=0;j--){const p=projectiles[j];if(p.target===e){projectiles.splice(j,1);p.active=false;p.target=null;release(shotPool,p)}}
+ for(let j=projectiles.length-1;j>=0;j--){const p=projectiles[j];if(p.target===e&&p!==resolvingProjectile){projectiles.splice(j,1);p.active=false;p.target=null;release(shotPool,p)}}
  release(enemyPool,e);
 }
-function damageEnemy(e,damage){
+function damageEnemy(e,damage,resolvingProjectile=null){
  if(!e.active)return;e.hp-=damage;
- if(e.hp<=0){kills++;coins+=e.reward;retireEnemy(e)}
+ if(e.hp<=0){kills++;coins+=e.reward;retireEnemy(e,resolvingProjectile)}
 }
 function fire(t,target){
  const p=take(shotPool,shotFactory);
@@ -109,9 +109,9 @@ function update(dt){
   if(!target.active){projectiles.splice(i,1);p.active=false;release(shotPool,p);continue}
   const dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy),step=p.speed*dt;
   if(d<=step){
-   if(p.splash){for(const e of [...enemies])if(Math.hypot(e.x-target.x,e.y-target.y)<=p.splash)damageEnemy(e,p.damage)}
-   else damageEnemy(target,p.damage);
-   projectiles.splice(i,1);p.active=false;release(shotPool,p);
+   if(p.splash){for(const e of [...enemies])if(Math.hypot(e.x-target.x,e.y-target.y)<=p.splash)damageEnemy(e,p.damage,p)}
+   else damageEnemy(target,p.damage,p);
+   const shotIndex=projectiles.indexOf(p);if(shotIndex>=0)projectiles.splice(shotIndex,1);p.active=false;p.target=null;release(shotPool,p);
   }else{p.x+=dx/d*step;p.y+=dy/d*step}
  }
  if(spawnRemaining===0&&enemies.length===0){running=false;coins+=20+wave*2;$("startWave").textContent="Start next wave";$("pause").textContent="Pause";setStatus("Wave cleared · bonus coins awarded");}
