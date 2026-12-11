@@ -36,7 +36,7 @@ test("conditional assessment choices are balanced and every key is valid",()=>{
   assert.equal(new Set(item.choices).size,4,item.id+" repeats a distractor");
   assert.ok(Number.isInteger(item.answer)&&item.answer>=0&&item.answer<4);
   const lengths=item.choices.map(choice=>choice.length);
-  assert.ok(Math.max(...lengths)-Math.min(...lengths)<=18,item.id+" has unbalanced choices");
+  assert.ok(Math.max(...lengths)-Math.min(...lengths)<=14,item.id+" has unbalanced choices");
   const ordered=[...lengths].sort((a,b)=>b-a);
   assert.ok(lengths[item.answer]<=ordered[1]+4,item.id+" cues the answer by length");
   assert.doesNotMatch(item.choices.join(" "),/would have/i,item.id+" includes an out-of-scope third conditional distractor");
