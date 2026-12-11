@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,routeProgress,makePool,acquire,release,buildWaveQueue,selectTowerTarget,difficultySettings} from "../js/fortress/core.mjs";
+import {waveEnemyCount,upgradeCost,correctAnswerReward,applyTowerUpgrade,advanceAlongRoute,routeProgress,makePool,acquire,release,buildWaveQueue,selectTowerTarget,difficultySettings,enemyCombatStats,waveClearReward} from "../js/fortress/core.mjs";
 import {conditionalQuestions} from "../js/fortress/conditional-assessment.mjs";
 
 test("wave size increases predictably",()=>{assert.equal(waveEnemyCount(1),10);assert.equal(waveEnemyCount(5),18)});
@@ -80,4 +80,21 @@ test("difficulty presets are deterministic and standard preserves current balanc
  assert.ok(difficultySettings("veteran").enemyHealth>1);
  assert.ok(difficultySettings("veteran").enemySpeed>1);
  assert.deepEqual(difficultySettings("unknown"),difficultySettings("standard"));
+});
+
+test("enemy health and speed scale predictably by wave and difficulty",()=>{
+ const base={baseHp:44,baseSpeed:44,wave:1};
+ const casual=enemyCombatStats({...base,difficulty:"casual"});
+ const standard=enemyCombatStats({...base,difficulty:"standard"});
+ const veteran=enemyCombatStats({...base,difficulty:"veteran"});
+ assert.ok(casual.hp<standard.hp&&standard.hp<veteran.hp);
+ assert.ok(casual.speed<standard.speed&&standard.speed<veteran.speed);
+ assert.ok(enemyCombatStats({...base,wave:5}).hp>standard.hp);
+ assert.ok(enemyCombatStats({...base,wave:5}).speed>standard.speed);
+ assert.equal(enemyCombatStats({...base,difficulty:"unknown"}).hp,standard.hp);
+});
+test("wave clear rewards increase in a predictable linear progression",()=>{
+ assert.equal(waveClearReward(1),22);
+ assert.equal(waveClearReward(5),30);
+ assert.ok(waveClearReward(10)>waveClearReward(5));
 });
