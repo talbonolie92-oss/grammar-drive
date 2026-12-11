@@ -1,4 +1,4 @@
-import {waveEnemyCount,upgradeCost,applyTowerUpgrade,buildWaveQueue,selectTowerTarget,routeProgress} from "./core.mjs";
+import {waveEnemyCount,upgradeCost,applyTowerUpgrade,buildWaveQueue,selectTowerTarget,routeProgress,difficultySettings} from "./core.mjs";
 import {conditionalQuestions} from "./conditional-assessment.mjs";
 // Fortress Frontier — local single-device gameplay prototype.
 // Rendering and simulation are deliberately independent of Firebase.
@@ -15,7 +15,7 @@ const types={
  arcane:{name:"Arcane Tower",cost:90,range:180,damage:30,rate:1.15,speed:300,color:"#9b8cff",icon:"🔮"},
  cannon:{name:"Cannon Tower",cost:110,range:135,damage:42,rate:1.6,speed:250,color:"#e88b61",icon:"💣"}
 };
-let coins=120,health=100,wave=0,kills=0,charges=0,selectedType="arrow",selectedTower=null;
+let difficulty="standard",settings=difficultySettings(difficulty),coins=settings.startingCoins,health=settings.coreHealth,maxHealth=settings.coreHealth,wave=0,kills=0,charges=0,selectedType="arrow",selectedTower=null;
 let towers=[],enemies=[],projectiles=[],enemyPool=[],shotPool=[];
 let running=false,paused=false,gameOver=false,spawnRemaining=0,spawnTimer=0,spawnQueue=[],quizOpen=false,quizIndex=0,quizScore=0,quizSession=[],quizSkillStats={},quizAnswered=false,quizFinished=false,assessmentBonusClaimed=false,buffTime=0,quizWasRunning=false,quizWasPaused=false;
 let previous=0,accumulator=0,lastHud=0,raf=0,dpr=1;
@@ -43,7 +43,7 @@ resize();
 function setStatus(s){ui.status.textContent=s}
 function updateHud(force=false){
  const now=performance.now();if(!force&&now-lastHud<120)return;lastHud=now;
- ui.coins.textContent=coins;ui.health.textContent=health;ui.wave.textContent=wave;ui.kills.textContent=kills;ui.built.textContent=towers.length;ui.charges.textContent=charges;
+ ui.coins.textContent=coins;ui.health.textContent=health+"/"+maxHealth;ui.wave.textContent=wave;$("difficulty").disabled=wave>0||gameOver;ui.kills.textContent=kills;ui.built.textContent=towers.length;ui.charges.textContent=charges;
  $("pause").disabled=quizOpen||(!running&&!paused);
  ui.next.textContent=running?(spawnRemaining+enemies.length)+" remaining":gameOver?"Defeat":upcomingWaveSummary();
  updateTowerPanel();
@@ -65,8 +65,8 @@ function updateTowerPanel(){
  ui.sell.textContent="Sell · "+Math.floor(t.spent*.5)+" coins";ui.sell.disabled=false;ui.target.textContent="Target · "+({first:"First",strongest:"Strongest",closest:"Closest"}[t.targetMode||"first"]);ui.target.disabled=false;
 }
 function newEnemy(kind="raider"){
- const spec=enemyKinds[kind]||enemyKinds.raider,scale=1+wave*.16,hp=44*spec.hp*scale,e=take(enemyPool,enemyFactory);
- Object.assign(e,{active:true,x:route[0][0],y:route[0][1],segment:0,hp,maxHp:hp,speed:44*spec.speed+Math.min(wave*1.3,20),progress:0,kind,radius:spec.radius,color:spec.color,reward:spec.reward,leakDamage:spec.leak});
+ const spec=enemyKinds[kind]||enemyKinds.raider,scale=1+wave*.16,hp=44*spec.hp*scale*settings.enemyHealth,e=take(enemyPool,enemyFactory);
+ Object.assign(e,{active:true,x:route[0][0],y:route[0][1],segment:0,hp,maxHp:hp,speed:(44*spec.speed+Math.min(wave*1.3,20))*settings.enemySpeed,progress:0,kind,radius:spec.radius,color:spec.color,reward:spec.reward,leakDamage:spec.leak});
  enemies.push(e);
 }
 function retireEnemy(e,resolvingProjectile=null){
@@ -97,7 +97,7 @@ function updateEnemy(e,dt){
 function update(dt){
  if(!running||paused||gameOver)return;
  if(buffTime>0)buffTime=Math.max(0,buffTime-dt);
- if(spawnRemaining>0){spawnTimer-=dt;if(spawnTimer<=0){newEnemy(spawnQueue.shift()||"raider");spawnRemaining--;spawnTimer=.82}}
+ if(spawnRemaining>0){spawnTimer-=dt;if(spawnTimer<=0){newEnemy(spawnQueue.shift()||"raider");spawnRemaining--;spawnTimer=settings.spawnInterval}}
  for(let i=enemies.length-1;i>=0;i--)updateEnemy(enemies[i],dt);
  for(const t of towers){
   t.cooldown-=dt;if(t.cooldown>0)continue;
@@ -149,7 +149,7 @@ function startWave(){
  wave++;spawnQueue=buildWaveQueue(wave);spawnRemaining=spawnQueue.length;spawnTimer=0;running=true;paused=false;setStatus(wave%5===0?"BOSS WAVE · Elite raider incoming":"Enemies incoming");$("startWave").textContent="Wave in progress";updateHud(true)
 }
 function resetGame(){
- coins=120;health=100;wave=0;kills=0;charges=0;towers=[];for(const e of enemies){e.active=false;release(enemyPool,e)}for(const p of projectiles){p.active=false;p.target=null;release(shotPool,p)}enemies=[];projectiles=[];selectedTower=null;running=false;paused=false;gameOver=false;spawnRemaining=0;spawnQueue=[];assessmentBonusClaimed=false;quizOpen=false;quizPanel.hidden=true;buffTime=0;$("startWave").textContent="Start next wave";$("pause").textContent="Pause";setStatus("Preparation phase");updateHud(true)
+ settings=difficultySettings(difficulty);coins=settings.startingCoins;health=settings.coreHealth;maxHealth=settings.coreHealth;wave=0;kills=0;charges=0;towers=[];for(const e of enemies){e.active=false;release(enemyPool,e)}for(const p of projectiles){p.active=false;p.target=null;release(shotPool,p)}enemies=[];projectiles=[];selectedTower=null;running=false;paused=false;gameOver=false;spawnRemaining=0;spawnQueue=[];assessmentBonusClaimed=false;quizOpen=false;quizPanel.hidden=true;buffTime=0;$("startWave").textContent="Start next wave";$("pause").textContent="Pause";setStatus("Preparation phase");updateHud(true)
 }
 function canvasPoint(event){const r=canvas.getBoundingClientRect();return{x:(event.clientX-r.left)/r.width*SIZE.w,y:(event.clientY-r.top)/r.height*SIZE.h}}
 canvas.addEventListener("pointerdown",event=>{
@@ -167,6 +167,12 @@ ui.upgrade.addEventListener("click",()=>{const t=selectedTower;if(!t||t.level>=4
 ui.sell.addEventListener("click",()=>{const t=selectedTower;if(!t)return;coins+=Math.floor(t.spent*.5);towers=towers.filter(x=>x!==t);selectedTower=null;setStatus("Defense sold · partial refund returned");updateHud(true)});
 ui.target.addEventListener("click",()=>{const t=selectedTower;if(!t)return;const modes=["first","strongest","closest"];t.targetMode=modes[(modes.indexOf(t.targetMode||"first")+1)%modes.length];setStatus("Target priority · "+t.targetMode);updateHud(true)});
 ui.buff.addEventListener("click",()=>{if(charges<1||buffTime>0)return;charges--;buffTime=8;setStatus("Arcane Surge activated · towers deal 50% more damage");updateHud(true)});
+$("difficulty").addEventListener("change",event=>{
+ if(wave>0||gameOver)return;
+ difficulty=event.target.value;settings=difficultySettings(difficulty);
+ coins=settings.startingCoins;health=settings.coreHealth;maxHealth=settings.coreHealth;
+ setStatus(settings.label+" difficulty selected");updateHud(true);
+});
 $("startWave").addEventListener("click",startWave);
 $("pause").addEventListener("click",()=>{if(gameOver||quizOpen)return;paused=!paused;$("pause").textContent=paused?"Resume":"Pause";setStatus(paused?"Battle paused":running?"Battle in progress":"Preparation phase")});
 const quizPanel=$("quizPanel");
