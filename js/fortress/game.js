@@ -160,7 +160,7 @@ function shuffleItems(items){
  return result;
 }
 function startQuizAttempt(){
- quizFinished=false;quizIndex=0;quizScore=0;quizSkillStats={};
+ quizFinished=false;quizIndex=0;quizScore=0;quizSkillStats={};$("quizBreakdown").textContent="";
  quizSession=shuffleItems(conditionalQuestions).map(item=>({...item,options:shuffleItems(item.choices.map((label,index)=>({label,correct:index===item.answer})))}));
  quizPanel.hidden=false;renderQuizQuestion();
 }
