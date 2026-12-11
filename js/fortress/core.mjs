@@ -10,6 +10,14 @@ export function difficultySettings(mode="standard"){
  return {...selected};
 }
 export function waveEnemyCount(wave){return 8+Math.max(1,Math.floor(wave))*2}
+export function enemyCombatStats({baseHp,baseSpeed,wave,difficulty="standard"}){
+ const settings=difficultySettings(difficulty),level=Math.max(1,Math.floor(Number(wave)||1));
+ return {
+  hp:baseHp*(1+level*.16)*settings.enemyHealth,
+  speed:(baseSpeed+Math.min(level*1.3,20))*settings.enemySpeed
+ };
+}
+export function waveClearReward(wave){return 20+Math.max(1,Math.floor(Number(wave)||1))*2}
 export function upgradeCost(level){return 45*Math.max(1,Math.floor(level))}
 export function correctAnswerReward(){return {coins:25,charges:1}}
 export function applyTowerUpgrade(tower){
