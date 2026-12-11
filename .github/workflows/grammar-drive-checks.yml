@@ -28,7 +28,7 @@ jobs:
             echo "Checking $file"
             node --input-type=module --check < "$file"
           done < <(find js -type f -name '*.js' -print0)
-      - name: Validate Firebase rules JSON
+      - name: Test Fortress Frontier gameplay helpers\n        run: node --test tests/fortress-core.test.mjs\n      - name: Validate Firebase rules JSON
         run: node -e "JSON.parse(require('node:fs').readFileSync('database.rules.json', 'utf8')); console.log('database.rules.json is valid JSON')"
       - name: Check local HTML and JavaScript references
         shell: bash
